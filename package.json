@@ -1,0 +1,163 @@
+{
+  "name": "commbridge",
+  "version": "1.9.0",
+  "description": "CommBridge — 串口与网络调试助手（Serial & Network Debugging Tool）",
+  "author": "沐弦",
+  "license": "MIT",
+  "main": "dist-electron/main.js",
+  "homepage": "./",
+  "scripts": {
+    "dev": "vite",
+    "check:i18n": "node tools/check-i18n.cjs",
+    "check:audit": "node tools/check-audit.cjs",
+    "verify:dist": "node tools/verify-dist.cjs",
+    "verify": "npm run check:i18n && npm run test && npm run check:audit",
+    "build": "npm run check:i18n && vite build",
+    "build:renderer": "npm run build",
+    "build:electron": "npm run check:i18n && vite build --mode electron",
+    "compile": "npm run build && tsc -p tsconfig.node.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "icon": "node tools/gen-logo.mjs",
+    "dist": "npm run build && electron-builder",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:win:ci": "npm run build && electron-builder --win && npm run verify:dist"
+  },
+  "dependencies": {
+    "mqtt": "^5.16.1",
+    "serialport": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "^45.3.3",
+    "electron-builder": "^26.18.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.5.4",
+    "vite": "^8.3.8",
+    "vite-plugin-electron": "^1.2.0",
+    "vite-plugin-electron-renderer": "^1.0.0",
+    "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "minimatch": "11.0.8"
+    },
+    "@electron/universal": {
+      "minimatch": "11.0.8"
+    }
+  },
+  "build": {
+    "appId": "com.commbridge.debugger",
+    "productName": "CommBridge",
+    "copyright": "Copyright © 2026 沐弦",
+    "directories": {
+      "output": "release/${os}"
+    },
+    "compression": "normal",
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
+    ],
+    "removePackageScripts": true,
+    "afterPack": "scripts/afterPack.cjs",
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "!**/*.map",
+      "!**/*.ts",
+      "!**/*.mts",
+      "!**/*.cts",
+      "!**/*.tsbuildinfo",
+      "!**/*.md",
+      "!**/*.markdown",
+      "!**/*.c",
+      "!**/*.cc",
+      "!**/*.cpp",
+      "!**/*.h",
+      "!**/*.hpp",
+      "!**/*.gyp",
+      "!**/*.gypi",
+      "!**/*.flow",
+      "!**/*.yaml",
+      "!**/*.yml",
+      "!**/CHANGELOG*",
+      "!**/CHANGES*",
+      "!**/HISTORY*",
+      "!**/README*",
+      "!**/AUTHORS*",
+      "!**/CONTRIBUTING*",
+      "!**/PATENTS*",
+      "!**/SECURITY*",
+      "!**/CODE_OF_CONDUCT*",
+      "!**/node_modules/@types/**",
+      "!**/node_modules/undici-types/**",
+      "!**/node_modules/@serialport/bindings-cpp/build/**",
+      "!**/node_modules/**/test/**",
+      "!**/node_modules/**/tests/**",
+      "!**/node_modules/**/__tests__/**",
+      "!**/node_modules/**/docs/**",
+      "!**/node_modules/**/doc/**",
+      "!**/node_modules/**/example/**",
+      "!**/node_modules/**/examples/**",
+      "!**/node_modules/**/fixtures/**"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "CommBridge-${version}-${os}-${arch}.${ext}",
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "CommBridge-Portable-${version}.${ext}"
+    },
+    "nsis": {
+      "artifactName": "CommBridge-Setup-${version}.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "CommBridge"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools"
+    },
+    "dmg": {
+      "artifactName": "CommBridge-${version}.${ext}"
+    }
+  }
+}

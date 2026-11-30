@@ -1,0 +1,149 @@
+# 版本号变更 → 构建 Windows + macOS 产物 → 发布 GitHub Release。
+# 触发条件：push 到 master 且 package.json 变化，并且 version 与父提交不同；
+# 手动触发（workflow_dispatch）默认强制构建，便于首次发布或重跑。
+name: Version release
+
+on:
+  push:
+    branches: [master]
+    paths: [package.json]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '忽略版本号对比，强制构建并发布'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      changed: ${{ steps.ver.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Detect version bump
+        id: ver
+        shell: bash
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          new=$(node -p "require('./package.json').version")
+          echo "version=$new" >> "$GITHUB_OUTPUT"
+          old=""
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && git rev-parse HEAD~1 >/dev/null 2>&1; then
+            old=$(git show HEAD~1:package.json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).version))")
+          fi
+          echo "previous=${old:-<none>} current=$new"
+          if [ "$FORCE" = "true" ] || [ "$new" != "$old" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "package.json changed but version stayed at $new; skipping build."
+          fi
+
+  build-win:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Pre-build gates (i18n / tests / audit)
+        run: npm run verify
+      - name: Type check (renderer + main)
+        run: |
+          npx tsc -p tsconfig.json --noEmit
+          npx tsc -p tsconfig.node.json --noEmit
+      - name: Build renderer + main/preload bundles
+        run: npm run build
+      # 完整打包（不使用 --pd）：保留 rcedit 品牌化、electronLanguages 裁剪与 afterPack
+      - name: Package Windows distributables
+        run: npx electron-builder --win -c.directories.output=dist-win
+      - name: Verify distributables
+        run: node tools/verify-dist.cjs dist-win
+      - name: Verify native serialport module
+        shell: bash
+        run: |
+          ELECTRON_RUN_AS_NODE=1 ./dist-win/win-unpacked/CommBridge.exe verify-native.cjs dist-win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: commbridge-win
+          path: |
+            dist-win/CommBridge-Setup-*.exe
+            dist-win/CommBridge-Portable-*.exe
+            dist-win/CommBridge-*-win-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  build-mac:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build renderer + main/preload bundles
+        run: npm run build
+      # Windows 只提供 icon.ico；macOS 需要 icns，由仓库内的 PNG 现场生成
+      - name: Build macOS icon
+        run: |
+          mkdir -p build/icon.iconset
+          for s in 16 32 128 256 512; do
+            sips -z "$s" "$s" build/icon.png --out "build/icon.iconset/icon_${s}x${s}.png"
+            d=$((s * 2))
+            sips -z "$d" "$d" build/icon.png --out "build/icon.iconset/icon_${s}x${s}@2x.png"
+          done
+          iconutil -c icns build/icon.iconset -o build/icon.icns
+      - name: Package macOS distributables
+        run: npx electron-builder --mac -c.directories.output=dist-mac -c.mac.icon=build/icon.icns
+      - uses: actions/upload-artifact@v4
+        with:
+          name: commbridge-mac
+          path: dist-mac/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: [check, build-win, build-mac]
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          mapfile -t files < <(find artifacts -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.dmg' \) | sort)
+          printf 'release assets:\n'; printf '  %s\n' "${files[@]}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" \
+              --title "CommBridge $VERSION" \
+              --notes "Automated Windows + macOS build for CommBridge $VERSION."
+          fi

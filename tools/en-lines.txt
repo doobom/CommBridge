@@ -1,0 +1,984 @@
+ — N = output byte count,
+-1 = to end
+— No sendable sessions —
+— Select plan —
+— Select session —
+— Select target session —
+— Select source session —
+; {n} sensitive item(s) were cleared, please fill them in again
+. Use "Dynamic Checksum" on the right to configure and insert.
+({i}/{total}) {name} · run {cur}/{all}
+({i}/{total}) {name} · delay {ms}ms
+(unavailable)
+(not specified)
+(empty)
+(empty error message)
+(blank line)
+(create a session first)
+(not open)
+(unnamed)
+(none)
+(none)
+(select a serial port)
+[Variable Sweep] {state}: {name}
+[Variable Sweep] {value} send failed: {msg}
+[Variable Sweep] {value} render failed: {msg}
+[Error] {msg}
+[Send failed] {msg}
+[Connect failed] {msg}
+[Batch] {name} run #{cur} failed: {msg}
+[Batch] {state}: {name}
+[Batch] step "{name}" parse failed: {msg}
+[REDACTED]
+[Auto-connect failed] {msg}
+[Auto-reply rule error] {rule}: {msg}
+[Auto-reply failed] {rule}: {msg}
+{file}:{line}
+{h}h {m}m
+{label} path is empty
+{m}m {sec}s
+{n} sessions
+{n} connections
+{n} characters
+{name} ({n} steps)
+{name} ({status})
+{name} (imported)
+{sec}s
+Compare: click two log lines in the data view to set frame A and frame B. Differing bytes are highlighted in red, with counts of identical / changed / A-only / B-only bytes.
+Search supports text, HEX bytes and regular expressions. Filter by RX / TX / system direction, toggle case sensitivity; matches are highlighted live and the match count is shown at the right.
+Record captures new RX/TX frames from the moment recording starts. You can stop, save as JSON, or load someone else's recording. Up to 20000 frames; the file is self-describing and portable across machines.
+Dissect splits a frame into a field tree using a plain-text template: one line per name,offset,length,type,endian,radix. Types: uint / int / hex / ascii / bits. Negative offsets count back from the end of the frame.
+Settings > Global Variables maintains a table of name, value, encoding (UTF-8 / HEX / u8 / u16 / u32 little- or big-endian), read-only and persistence flags; variables marked persistent are saved with commbridge.config.json.
+File: pick any binary file and send it chunk by chunk with configurable chunk size and inter-chunk delay. Progress percentage and chunk count update live; you can stop at any time, and large files are never loaded into memory at once.
+Stats shows RX/TX rate curves for the last 30 seconds, cumulative bytes and frame counts, peak rates, and minimum / average / maximum inter-frame gaps to help judge link stability.
+Replay at original timing sends frames at their recorded intervals with 0.25x-8x speed. TX frames are actually transmitted; RX frames are reproduced locally as lines tagged replay, so the device is not affected.
+The "Insert Dynamic Checksum" panel lets you pick algorithm, byte width, calculation range and byte order, preview the snippet, then insert it into the send box with one click.
+"Learn from RX history" imports the most recent received frame as a raw \xHH template; afterwards replace the trailing checksum byte with a dynamic checksum field.
+The "target peer" applies only to TCP server sessions: leave it empty to broadcast to all clients, or enter an address to target one client. Other session types ignore it.
+"Sample learning / Debugger" accepts a real captured frame, lets you click variable bytes to generate a match pattern, and shows the match result, captured variables and reply frame live.
+Delta-t shows each line's gap from the previous one and splits frame boundaries by silence gap plus direction change. The gap in milliseconds is adjustable in the toolbar and saved with the configuration.
++ Add
++ Add binding
++ Add command
++ New
++ New rule
+×{repeat} · interval {interval}ms
+= up to the byte before the checksum; arithmetic supported, e.g. 
+= reverse byte order, 
+■ Stop
+▶ Start sending
+🔬 Sample learning / Debugger
+0 = no wrap
+0 = auto
+① Sample frame (HEX)
+② Match / Reply pattern
+③ Live result
+If the install directory is read-only, logs fall back to the user data directory. The bottom of the drawer shows the active log directory and the Electron crash dump directory.
+Body completeness is determined by Content-Length; chunked / gzip are not supported yet.
+Parse input as HEX bytes
+Send commands in order. Each step supports pre-send delay, repeat count and repeat interval. Dynamic checksum fields are supported.
+Checksum over generated reply bytes
+Replay at original timing
+Dark
+Removed
+Write captured variables into the global variable table (so later frames or the send box can reference them)
+Maps a session bidirectionally to a virtual serial port: bytes written by the host application are forwarded to the remote device unchanged, and remote bytes are returned unchanged; the session view marks them with the vsp tag.
+Version {v}
+Help
+Help / User Guide
+Bind 0.0.0.0
+Invalid binding variable name: {name}
+Save
+Save current input
+Save rule
+Save recording
+Save log
+Save failed: 
+Save failed: {msg}
+Save changes
+Keep = padding
+Frame template
+Speed
+Local port
+Local listen port
+Local listener port {port} is reachable
+Crash
+Crash dump directory
+Compare
+Edit
+Edit alias / content
+Edit mapping
+Encoding
+Variables ({n})
+Variable #{name} is undefined or its value cannot be encoded
+Var = {v}
+Variable Sweep
+Variable Sweep Sender
+Name
+Variable name (#)
+Variable name cannot be empty
+Variable name mismatch: template #{tpl}, plan #{plan}
+Invalid or duplicate variable name
+Variable names must start with a letter or underscore and values are limited to 4096 characters; workspace snapshots strip the values of credential-like variables whose names contain token / key / password / secret.
+Variable name already exists
+Variable names may contain only letters, digits and underscores, and cannot start with a digit
+Variable names are limited to 64 characters
+Variable sequence exceeds 65536 items; narrow the range or increase the step
+Variable value
+Variable field: \[N:var(#name)] (big-endian) or \[N:re(var(#name))] (little-endian); N is 1-8 bytes and the name must match the plan's variable name.
+Variable syntax: \[N:var(#name)] (big-endian) / \[N:re(var(#name))] (little-endian); checksum fields stay \[N:calc(...)].
+Expression has extra characters
+Unbalanced parentheses in expression
+Expression contains unparsable characters
+Alias
+Alias updated
+Baud rate
+Baud-rate pacing is not emulated; bytes are passed through unchanged
+Strip HTTP headers and parse the body only
+Strip HTTP response headers and format the body only
+Capture / skip / fill fields allow up to 255 bytes; calc checksum fields remain 1-8 bytes.
+Capture N bytes as a variable
+Unavailable
+Memory only
+Not a valid batch plan JSON
+Not supported
+Unsupported connection type
+steps
+Step
+Step must be greater than 0
+Steps ({n})
+Parameter template (optional)
+Insert
+Insert into send box
+Insert dynamic checksum field
+Insert dynamic checksum example
+Insert a global variable reference into the send box
+Insert checksum example
+View all clients
+View logs
+Open the logs to find the error and stack trace from that run
+Changed bytes
+FAQ
+Frequent commands can be saved as quick commands with custom aliases; the last 30 sends are kept as history; session logs can be exported as .log files.
+Success
+Serial
+Serial port {port} is already used by another mapping
+Serial: available ports are scanned automatically; supports 300-921600 baud, 5/6/7/8 data bits, 1/1.5/2 stop bits, and none / hardware / software flow control.
+Serial port won't open? Check that the driver is installed (FTDI / CP210x / CH340) and the port is not used by another program. RTS / DTR are off by default; some devices need them enabled manually.
+Serial port enumeration failed: {msg}
+The Signals box in the serial config bar shows the full input set CTS / DSR / DCD / RI, the outputs RTS / DTR, and a BREAK toggle. The shipped build includes a rebuilt native get() that adds RI; lines the driver still cannot report show "?" instead of a misleading low level.
+Serial device removed {path}
+Serial device attached {path}{vendor}
+Serial port not open; open it first
+Serial port not open or status read failed
+Serial opened {path} @ {baud}
+Serial closed
+The close button in the top-right corner fills the full button height with a red background and reaches the window edge on hover; inputs, selects, refresh and signal-line buttons in the config bar now share one height.
+Always on top
+Extract a JSON fragment from mixed text
+Learn from RX history
+Learn a frame template from RX history: click a frame to import it as a raw \xHH template (latest {n} frames)
+Import from history
+Generate match pattern from sample →
+Copy port / address / baud rate from a saved session; parameters only, not the connection state.
+Create a Serial / TCP / UDP session on the left to start
+Select or create a plan on the left
+Save as variable
+Match if present
+Error
+Error code {code}
+The error has been written to the runtime log and can be viewed in the Logs drawer. Try reloading the interface.
+Errors and crash logs
+Open
+Open · {name} · {detail}
+Automatically create a session on startup
+Failed to open directory: {msg}
+Open log directory
+Uptime
+The single-file portable build starts slowly because NSIS portable unpacks the whole app directory on every launch. For instant startup use the zip or installed version.
+Current
+Current variable field: #{name}
+Current counter
+No recording to save
+There are no logs to export
+No open sessions. Open one on the left first.
+Currently enabled
+Current frame
+Current forward rules
+Export CSV
+Export JSON
+Export snapshot...
+Export logs
+Export failed: {msg}
+Include the MQTT password and credential-like variables when exporting
+Import JSON
+Importing replaces all current sessions, rules and quick commands. Continue?
+Import snapshot...
+Import failed: 
+Import failed: {msg}
+Import selected as steps ({n})
+to end
+to end (-1)
+Wait for the remaining bytes before parsing to avoid misreading a partial frame.
+Waiting for data… (received frames appear here)
+Wait for complete body
+Low
+Low
+Round {r}
+Round {round}/{rounds} · {value} ({cur}/{total})
+Click a variable to append its reference to the send box
+Click any line to select that frame for Dissect. Settings > Workspace snapshot exports / imports the full configuration (sessions, rules, quick commands, plans and preferences).
+Click any line in the data view to see its parsed fields.
+Click a byte to toggle it as a variable (highlighted); adjacent bytes merge automatically
+Click a byte: in "Byte preview" click any byte to rewrite it as a variable field; or click "Load raw example" to try it immediately.
+Reopen the connection automatically at the set interval after a disconnect or device re-plug
+The topbar "∑ Toolbox" upgrades the old checksum tool into three tabs: Checksum, Base64 encode/decode (UTF-8 / HEX, URL-safe, padding removal, MIME 76-character folding, whitespace tolerance, swap result into input) and JSON formatting (HTTP header stripping, single-line compaction). The number and order of topbar buttons are unchanged.
+The warning button in the top bar opens the runtime error and crash log drawer. A red unread badge appears when new errors or crashes arrive and clears when the drawer opens.
+Subscribe
+Subscribe topic
+Topic hint: separate multiple topics with commas; the single-level wildcard + matches one level and the multi-level wildcard # may only appear at the end, e.g. sensor/+/temp and data/#.
+Timed send
+Dynamic checksum
+Dynamic checksum: 
+A dynamic checksum field is appended to the frame: \[N:re(calc(start,end,ALGO))]. N is the output width, re means little-endian output, end = -1 means up to the byte before the checksum.
+Comma-separated topics
+A "header + body + tail" wrapper independent of payload. Segments are concatenated in order; checksum / length segments compute over all bytes generated so far. When enabled it applies to the send box, quick commands and timed send; with "include batch" scope it also applies to batch steps. Auto-reply replies are never wrapped.
+read
+Failed to read logs: {msg}
+Read failed: {msg}
+Endpoint
+Port
+Both ends of a port pair must be different serial ports
+The port pair must be created in advance by a com0com / VSPD style driver
+Port pair self-test
+Port pair self-test failed: error reading the peer port
+Port pair self-test passed: {a} → {b} forwards data
+segments
+Disconnect
+Stack
+Failed to open peer port: {msg}
+Failed to read peer port: {msg}
+Comma-separated; + / # wildcards supported
+Publish
+Publish topic
+On a native crash, Electron writes a minidump locally only (nothing is uploaded). Find it in the crash dump directory and attach it with the logs for analysis.
+Send
+Send (Ctrl+↵)
+Clear after send
+Click Variables in the send box to insert \[var(#name)]; it is replaced by the encoded bytes of that variable on send, and batch steps support it too. Variable values are inserted as raw bytes only and are never evaluated as expressions, preventing injection.
+The send box supports "Append \r\n", "Clear after send" and "Timed / cyclic send"; send history and quick commands are saved with the config.
+The send box references variables with \[var(#name)]; auto-reply can write captured values into variables and then fill them back into replies. Values are inserted as bytes only and never evaluated as expressions.
+Pre-send delay (ms)
+Send failed: {msg}
+Seeing "Variable #xxx is undefined or its value cannot be encoded" on send? Check the spelling, empty values and whether the encoding matches the value in Settings > Global Variables; only variables marked persistent are restored after a restart.
+Send input syntax
+TX frames
+Send interrupted: {msg}
+TX bytes
+Verify the reverse direction (host → remote) with real traffic: the self-test injects no bytes into the session
+Plan
+Plan not found
+Plan has no steps
+Plan name
+Direction confirmed: the probe written by CommBridge was read back from "{port}"
+Chunk size
+Frame gap
+Peak RX
+Peak TX
+Append \r\n
+Copy
+Copy address
+Copy result
+This TCP port is already used by another mapping
+This serial port is already used by another mapping
+This session already has a mapping; each session can bind only one bridge rule
+High
+High
+Format
+Formatted result
+See the project README.md for full details; config and plans live in commbridge.config.json next to the executable.
+Toolbox
+Toolbox: Checksum / Base64 encode & decode / JSON formatting
+Workspace snapshot
+Workspace snapshots omit MQTT passwords by default (you can opt in). Import replaces all sessions and rules, asks for confirmation first, and warns about MQTT sessions with missing passwords.
+{n} log files - {size} - kept for {days} days - a new shard starts above {mb}MB
+{n} records
+{n} frames / round
+With Write variables enabled, bytes captured by the match pattern are written back to the global variable table; replies can reference them with \[var(#name)]. Each reply also has three read-only built-in variables: sys_ts, sys_counter and sys_rx.
+Literal content, \xHH \r \n escapes supported; HEX mode accepts AA 55
+Literal bytes
+Off
+Close
+Close · {name} · {detail}
+When off, the workspace stays empty and you create sessions manually.
+Broadcast (all {n} clients)
+Rule editor
+The "Port pair self-test" button in the rule table: for the real COM backend, CommBridge temporarily opens "the other end reserved for the host", writes a fixed probe on its own end and reads it back on the peer end to confirm pair direction and driver passthrough (if the peer is already occupied by the host application, a clear message is shown and the port is released immediately after the test); for the TCP backend it verifies that the local port is reachable and that the server advertises the RFC 2217 COM-PORT-OPTION. The self-test never injects bytes into the remote session; use real traffic to confirm the reverse path.
+A rule defines "receive this -> reply that". Rules are matched in order, the first match replies in the same session, and only received data triggers it.
+A rule can switch to JSON field matching: it reads a path such as $.code and compares it with an expected value (empty means the path only needs to exist, !=xxx means not equal), and can bind any JSON field to a global variable for the reply to reference. HTTP response headers are stripped by default so only the body is parsed.
+Rules ({n})
+Rule execution error: {msg}
+Incl. batch
+Include batch send
+ms
+Backend
+Dismiss
+Replay finished
+During replay, TX frames are sent at the original intervals and RX frames are reproduced locally as lines tagged replay.
+Reply: 
+Reply build failed: {msg}
+Replies can reference the global variable table with \[var(#name)]; the built-ins sys_ts / sys_counter / sys_rx are available in auto-reply only.
+Reply pattern
+Reply pattern: 
+Reply pattern: \[N:gets(#name)] fills a captured variable, \[N:re(gets(#name))] fills it little-endian, \[N:calc(...)] computes a checksum over the reply bytes already generated, and \[var(#name)] references a global variable.
+Reply pattern (reply)
+Reply pattern cannot be empty
+Reply pattern format
+Reply failed: {msg}
+Fill variable
+Session
+Session: {id}
+Session send failed
+Session type
+Session connection error: {msg}
+Sessions ({n})
+Session not connected
+Session not connected; open the session before starting the bridge
+Session not connected: only the host-side link is verified; connect first, then validate the full path with real traffic
+Session connected
+Session connected; bridged bytes can reach the remote end
+Sessions and connections
+Mixed
+Activity Monitor
+Activity Monitor supports multi-select devices and shows open details (baud rate / data bits / parity / RTS / DTR), received and sent content with timestamps, plus device plug/unplug events.
+Computed field is missing closing ]
+Monitor
+Devices / sessions (click to select)
+Listening on {host}:{port}
+Listen port
+Listening
+{n} virtual ports detected; you can select one directly
+Forward data received by a source session to target sessions. Typical: serial RX → connected TCP TX. Only genuinely received data is forwarded, and targets must be open.
+Will insert: 
+Parsed as hexadecimal before computing the checksum.
+Swap A / B
+Match pattern
+Match pattern: \[N:#name] captures N bytes as a variable, \[N] skips N bytes, \[N:calc(...)] compares a checksum over the matched bytes. N for capture / skip / fill supports 1-255 bytes; checksum fields remain 1-8 bytes.
+Match pattern (match)
+Match pattern cannot be empty
+Match pattern format
+Byte widths in match patterns \[N:#name] / \[N] / \[N:gets(#name)] are now widened to 1-255 bytes, suitable for long tokens and large data blocks; \[N:calc(...)] checksum fields remain 1-8 bytes because a checksum value is at most 64 bits.
+Match pattern is empty
+Match pattern syntax
+Match pattern syntax error: 
+RX frames
+RX bytes
+Result
+The result is not valid UTF-8 text; switch the output to HEX to inspect the raw bytes
+Swap result into input
+End byte
+Decode
+Ignore whitespace and line breaks when decoding
+Dissect
+Dissect template
+Parse failed: 
+UI
+Untranslated Chinese on screen? That is a missed string. Run node tools/check-i18n.cjs to check, then follow the README i18n workflow to add English.
+UI rendering error: {msg}
+Interface language
+Interface language / Language
+The interface hit an error
+Interface theme
+Only in A
+Only in B
+Current session only
+Manual only
+Manual / quick / timed only
+IPC
+Warning
+On
+Start sending
+Start recording
+Initial delay (ms)
+Waiting {ms}ms before start
+Start sweep
+Filter by level, search messages and stack traces, expand a stack trace, export a .log text file, clear all logs, or open the log directory in the file manager.
+Can be stacked, but usually pick one to avoid duplicate checksums.
+Configurable: start value, max value, step, delay per frame, initial delay and round repeat count; values accept decimal or 0xNN hex.
+Optional; verify server certificate chain
+Clients ({n})
+Client disconnected {peer} ({n} total)
+Client connected {peer} ({n} total)
+Client key
+Client certificate
+Console error: {msg}
+Chunk delay
+Quick commands ({n})
+Quick start
+Width
+Type
+History
+History ({n})
+e.g. 127.0.0.1:52341
+e.g. 239.1.2.3
+e.g. \[1:#addr]\x06\[2:#ram]\[2:#data]\[2:re(calc(0,-1,CRC16_MODBUS))]
+e.g. \[1:gets(#addr)]\x03\[2:gets(#ram)]\[2:gets(#data)]\[2:re(calc(0,-1,CRC16_MODBUS))]
+e.g. 01 03 00 00 00 01
+e.g. 01 06 00 01 00 02 58 3B
+e.g. Hello world or 48 65 6C 6C 6F
+e.g. SGVsbG8=
+Connection
+Connect / Listen
+Connection does not exist or is not open
+Connection error: {msg}
+Connection failed: {msg}
+Connecting…
+Either backend can be used: the real COM port backend relies on a port pair created by a com0com / VSPD kernel driver you installed beforehand; the TCP / RFC2217 backend is a built-in local TCP service requiring no administrator rights. Neither backend installs or distributes a driver, and no external configuration program is invoked.
+Light
+Save as
+Browse…
+Flow control
+Stream framing: bytes arriving in several chunks are grouped by idle gap into one frame before matching; the idle timeout is configurable in the panel (default 80ms).
+Counter
+The other end, left for the host application
+Leave empty to disable multicast, e.g. 239.1.2.3
+Leave empty to let the system choose
+Leave blank to auto-generate
+Record
+Recording, replay, file streaming and connection enhancements
+Recording complete: {n} frames
+Invalid recording file: {code}
+Recording: capturing new RX/TX frames from now on
+Path not found
+Round
+No matching help content
+No matching frames
+No matching log entries
+No valid field definitions
+Each session can bind only one bridge rule; TCP ports and serial endpoints must be unique and conflicts are reported when saving. Rules are stored in commbridge.config.json, and mappings that were running are rebuilt automatically after a restart.
+Per-rule suppression (ms, prevents loopback feedback; 0 = off)
+Delay per frame (ms)
+Line format: name,offset,length,type,endian,radix; negative offsets count back from the end of the frame.
+Password
+s
+Name
+Command
+Command content (\[N:...] dynamic checksum supported)
+Matches are highlighted in the data view; HEX mode ignores spaces and separators.
+Template variable #{tpl} does not match plan setting #{plan}
+Template parse failed; check \xHH escapes and field syntax
+Template missing variable field \[N:var(#name)]
+Pattern syntax error: {msg}
+Passwords and values of variables whose names contain token / key / password are stripped by default; a snapshot contains session parameters, forwarding rules, shortcuts, batch / reply / envelope / sweep plans, global variables and all settings.
+Target
+Target port
+Target session (must be open)
+Target sessions (add one by one)
+Target session not found
+Target session is not open
+Target session has no received data
+Target host
+Built-in Modbus RTU and DL/T645 field templates are included. Custom templates can be given an alias and saved with Save as; multiple templates can be saved, switched, renamed and deleted, and they persist with the configuration. Out-of-range fields are marked as out of range, and invalid definition lines are skipped and counted.
+Built-in: current timestamp (ms)
+Config
+Config {op} failed: {msg}
+Failed to save config: {msg}
+Failed to read config: {msg}
+Auto reconnect in the config bar reopens the connection at the set interval after a disconnect or error, and also reopens a serial port when the device is plugged back in. MQTT keeps using the client library's own reconnect.
+commbridge.config.json is stored next to the executable; if the install directory is read-only the app falls back to browser local storage. Copy the whole directory to migrate.
+Configure mapping
+Batch
+Batch Send
+Batch Send runs several commands in order; each step has its own pre-send delay, repeat count and repeat interval, and can be stopped at any time with progress shown.
+Batch plan {time}
+Batch plans support importing steps from send history plus JSON import / export for on-site reproduction and backup.
+{n} / {total} lines matched
+Match: 
+Match mode
+Offset
+Frame assembly idle timeout (ms, max gap between bytes of one frame)
+Avg frame gap
+Expected value (empty = match if the path exists)
+Start
+Startup precondition: the mapped session must be opened in the session panel first; starting the bridge while disconnected is rejected with a clear message. After a restart or a workspace snapshot import, only rules are restored — mappings that were running are rebuilt only once that session actually connects, so host bytes are never written into an empty connection.
+Open the mapped session before starting the bridge; startup is rejected while the session is disconnected. Once the session connects, mappings that were running in the previous run are rebuilt automatically.
+Start failed
+"No native build was found" at startup means the main process bundled serialport into main.js. After a toolchain upgrade, confirm Vite's rolldownOptions.external still lists serialport / mqtt.
+Open a default session on startup
+Open a default session on startup: enable it in Settings and the app creates a session of the chosen type, optionally copying parameters from a saved session and optionally auto-connecting.
+Start a mapping to view and manually toggle the signal lines.
+Enable
+Enable / disable this segment
+Enable this plan
+Once enabled it applies to the send box, quick commands and timed send; with "include batch" scope it also applies to batch steps and variable sweeps. Auto-reply replies are never wrapped.
+Start
+Start value
+Start byte
+Failed to start the bridge: {msg}
+Bridge started
+Bridge stopped
+Bridge bytes are always passed through unchanged: frame envelopes, dynamic checksum fields and \[var(#name)] substitutions are not applied. Bytes arriving from the host application appear in the main data view as TX with the vsp source tag; the return path to the host is shown only in the VSP panel so the same frame is not listed twice.
+Toggle BREAK
+Toggle DTR
+Toggle RTS
+Takes effect immediately and is saved to the config file; connection status, monitor records and system logs follow the language too.
+Applies immediately, is saved with the config, and is restored on the next launch.
+Clear
+Clear log
+Clear results
+Clear logs
+Failed to clear: {msg}
+Clear search
+Clear selection
+Open / connect a session first
+Record or load a recording first
+Start this mapping first; the self-test requires a running bridge instance
+Fill in "the other end reserved for the host" to verify the port pair direction
+Select a target session first (must be open)
+Select a file to send first
+Select a session to map first
+Select the serial port CommBridge should open
+Case sensitive
+Driver does not support {line}
+Driver did not return signal line status
+Driver will not install? The official com0com build is test-signed / legacy cross-signed and may report Code 52 on Windows 11 with Secure Boot or memory integrity enabled. Use the TCP backend instead, or a commercial virtual serial driver with a proper Microsoft signature.
+Cancel
+Cancel edit
+Disable always on top
+Value bindings: write JSON fields into global variables so replies can reference them
+All
+All directions
+All sessions
+All files
+Global variables
+Missing session configuration
+Confirm clear
+Logs
+Log directory
+Log directory: {dir}
+Log directory unavailable
+Log files
+Logs are written per day into logs/ next to the executable (the portable build uses the folder containing the exe), named commbridge-YYYY-MM-DD.log. A new shard starts above 5MB and the most recent 14 days are kept.
+Logs cleared
+Logs are redacted: frame payloads, passwords / tokens, and certificate or private key paths are never written.
+Logs are redacted: RX/TX payloads, long HEX / base64 strings, passwords / tokens, and certificate or private key paths are never written to disk.
+If a minidump was produced, it can be found in the crash dump directory
+If the previous run was force-killed or crashed, the next launch shows a banner saying the app did not exit cleanly. Use the view-logs button to inspect the error and stack trace.
+Sweep
+Sweep plan
+Sweep results
+Sweep results show the actual bytes sent for every frame of every round (including frame envelope) and the send outcome, and can be exported as CSV for comparison with a packet capture.
+Delete
+Delete plan
+Delete segment
+Delete session
+Previous session: {ts}
+Previous session started at {ts}
+The previous run hit an uncaught exception (recorded in the logs)
+The previous run did not exit cleanly (process was force-killed or crashed)
+Max
+Move up
+No variable field yet: click any byte above to generate one
+No targets added
+No file selected
+Two frames not selected yet
+No recording loaded
+No steps yet; click "+ Add command" below
+No sweep results yet; run a scan to review frames here and export CSV.
+Device plugged in, reopening...
+If the device is missing or the port is busy, connection will fail; retry manually in the session.
+Device details / traffic
+Settings
+Settings, Monitor and Forwarding
+Failed
+Failed: {msg}
+Hex, e.g. 01 0A FF or \x01\x0A; dynamic checksum \[N:re(calc(start,end,ALGO))]
+Time
+Timestamp
+Duration
+Frame sent (HEX)
+Live preview
+Live preview shows the final frame in HEX / ASCII with a per-segment breakdown; the counter persists with the config and can be reset.
+Use default parameters for this type
+Sample body
+Event log (open / close / device plug)
+Auto-reply in the same session when a frame matches. Rules are matched in order; the first match replies. Only received data triggers it. Stream framing supported: bytes split by idle gap are reassembled before matching.
+RX / TX rate
+Collapse
+Collapse sidebar
+First frame
+Output
+Output as HEX bytes
+Output bytes
+Output bytes; 8 recommended for milliseconds
+Input
+Input → Base64 text
+Inputs CTS / DSR / DCD / RI, outputs RTS / DTR, and the BREAK line condition
+Input (Base64 text)
+Input (JSON text or a full HTTP response)
+Input (UTF-8 text / HEX bytes)
+Does typing half of a dynamic checksum field (just the leading backslash and opening bracket) blank the screen? Preview parsing is now tolerant: an unfinished field is shown as plain text and only a real send is rejected. If a render error still occurs, the UI offers Retry / Reload and the full stack is available in the Logs drawer.
+Enter alias...
+Enter an alias and save as a custom template; saved templates persist with the configuration and survive session switches and restarts.
+Keyword / HEX bytes / regular expression
+Input data (hex, \xHH or space-separated)
+Data decode failed: 
+Data view analysis tools
+The "{ } JSON" panel in the data view parses the latest received frame: HTTP response headers are stripped by default so only the body is parsed, and it shows the status line, Content-Length and body completeness. Field paths can be copied or saved as global variables with one click. chunked / gzip are explicitly reported as unsupported.
+The "⇄ VSP" button in the data view toolbar opens the bridge panel: it shows every chunk as DTE→DCE (host application to remote) or DCE→DTE (remote to host) with timestamp, HEX and ASCII. The "Configure mapping" button at the top opens the rule drawer.
+Data bits
+Source: selected frame / latest received frame
+Data too short (variable field)
+Data too short (wildcard field)
+Data too short (checksum field)
+Data too short (literal)
+Data Forwarding
+Data Forwarding sends data received by a source session to target sessions. Only genuinely received data is forwarded and targets must be open.
+Values accept decimal or 0xNN hex (e.g. 0x0A). Each round stops at the max value; repeat count > 1 loops the whole round.
+Refresh
+Refresh ports
+Refresh port list
+Required for mutual TLS
+Note
+Note: frame payloads, passwords, and certificate or private key paths are redacted.
+Search
+Search help (Chinese or English)
+Search address
+Search message / stack / session
+Algorithm
+Saved with configuration
+All settings are saved automatically to commbridge.config.json next to the executable.
+Failed to write probe: {msg}
+Add
+Add forward rule
+Fill
+Enter a variable name, then click Save as variable to write this field value into the global variable table
+Condition path
+Skip N bytes
+Disable plan
+Stop
+Stop replay
+Stop recording
+Stop bits
+{n} more identical errors were merged
+Stats
+Count all generated bytes
+Count body length
+Head
+Exit code {code}
+Appearance
+Switch between dark and light appearance in Settings; the always-on-top toggle stays in the top bar. Both are saved with the config. The frameless window draws its own title bar; double-click empty space in the top bar to maximize / restore.
+Done
+Done · {name}
+Tail
+Unhandled Promise rejection: {msg}
+No virtual ports detected; install a driver and create a port pair first
+Not connected
+Not running
+Disabled
+MQTT publish topic not set
+No session selected
+No device selected
+Idle
+Unknown error
+Text
+Text / HEX / number
+Text content, \r \n \t \xHH escapes; dynamic checksum \[N:re(calc(start,end,ALGO))]
+File
+File is not valid JSON
+File exceeds 8 MB and cannot be read at once
+Failed to read file
+File sent: {n} chunks
+Invalid file structure
+The main process reads the file chunk by chunk and reuses the current session's send channel; you can stop at any time.
+None
+Cannot open the peer port; it may already be occupied by the host application. Close it and retry.
+No client connected
+No matching clients
+System
+System lines
+Send target
+Target peer (empty = broadcast)
+Move down
+Strip the HTTP status line and response headers first, then parse the body only
+Identical bytes
+Little-endian
+Little-endian fill
+Little-endian output (reversed byte order)
+Little-endian checksum
+Checksum
+Checksum / length segments compute over all bytes generated before the segment; placing them in the footer covers header + body, or you can restrict the range with start/end bytes.
+Checksum compare
+Checksum
+Checksum ranges support arithmetic expressions, e.g. \[1:(calc(0,-1,xor)+0xFE)], with + - * / % & | ^ and parentheses.
+Checksum algorithm
+Checksums are always correct: each frame substitutes the variable bytes first, then re-evaluates \[N:calc(...)] in field order, so the checksum sees the substituted bytes.
+Verify certificate chain
+Checksum mismatch? Check whether the calc range includes the checksum byte itself and whether the endianness is right; use the Checksum tab of the "∑ Toolbox" to try the same data on its own.
+Checksum field mismatch
+No data before the checksum field
+Write variables
+New plan
+New rule
+Try to connect after creating
+New session
+Add variable
+Add mapping
+Signals
+Signal line emulation
+Signal lines: the real COM backend reads CTS / DSR / DCD / RI (including RI added by the rebuilt native get()) and lets you toggle RTS / DTR / BREAK; lines the driver does not report show "?" instead of low. The TCP backend reports status bits over RFC 2217; BREAK and baud-rate pacing are status only and produce no real electrical timing.
+Lines
+Virtual serial port bridge
+Virtual serial port bridge · input / output data
+Virtual serial port bridge (v1.9)
+Failed to start the virtual serial port bridge: {msg}
+Failed to write to the virtual serial port bridge: {msg}
+Virtual port
+Index
+Select JSON file
+Select port
+Select file...
+Select a binary file to send
+Select devices to monitor; view open details (baud rate, etc.), received and sent data with timestamps. Refreshes live.
+Select certificate file (PEM)
+Renderer script error: {msg}
+Renderer process exited abnormally: {reason}
+Compact to a single line
+Delay {n}ms
+Verify port pair direction and link availability without injecting probe bytes into the session
+Page load failed: {msg}
+One session maps to one connection; the status bar shows connection state and cumulative RX/TX bytes, and the window can be pinned on top while you work in other programs.
+Byte {i} set as variable #{name}
+{n} templates saved
+Saved: 
+Saved: {path}
+Saved to "{name}"
+Saved templates
+Saved as variable #{name}
+Opened {port}
+Exported: {path}
+Imported {n} sessions
+Imported {n} raw bytes; click a byte to set the variable, and replace the trailing checksum byte with a dynamic checksum field
+Disconnected
+Copied path {path}
+Skipped {n} invalid definition lines
+Replied {n} bytes
+Temporarily opened peer port {port}
+Saved as "{name}"
+{n} frames recorded
+Template deleted
+Stopped
+Completed
+Modified (unsaved)
+Selected file: {name} ({size} bytes)
+A batch task is already running
+A sweep task is already running
+Loaded recording: {name}
+Raw example loaded; click byte 2 (\x04) to set it as the variable
+Pinned
+Error
+Error · {name} · {detail}
+Reference a global variable
+Reply
+Reply log
+Apply pattern to editor
+Application started - version {version}
+Mapping rules
+Mapping rule not found
+Session to map
+Maximum number of mappings reached
+Mapping is not bound to a session; cannot start the bridge
+Mapping saved; click Start to begin bridging
+Mapping updated and restarted
+User
+Use case: mark one byte as a variable and send frames from a start value up to a max value with a delay between frames; typical for address scans and register walks.
+in the send box
+Preload script failed: {msg}
+Built-in templates
+Raw HEX
+Source session (forward received data)
+Out of range
+Allow broadcast
+Runtime error / crash logs
+Running
+Mark one byte as a variable and send frames step by step from start value to max value with a delay between frames. Checksum fields are recomputed on the substituted bytes each time.
+Type into the send box at the bottom and click "Send" or press Ctrl + Enter. ASCII / HEX, escape sequences and dynamic checksum fields are supported.
+Fill in the port, baud rate or host / port in the config bar and click "Open / Connect / Listen". Serial RTS and DTR are off by default; enable them when needed.
+Click two lines in the data view to set frame A and frame B.
+Choose Serial / TCP Client / TCP Server / UDP / MQTT Client under "New session" on the left; the new session is selected automatically.
+Load recording
+Load raw example
+Transfer-Encoding: chunked is not supported yet; use Content-Length on the device side instead
+This Content-Encoding (e.g. gzip) is not supported yet; disable compression on the device side
+No RX history
+No variables yet; add one in Settings > Variables
+No variables yet. Add one above, or let an auto-reply rule write its captured values here.
+No plans; click "+ New"
+No rules
+No sessions
+No sessions; create one on the left first
+No received data yet
+No clients connected
+No quick commands
+No history
+No bridge data yet. After starting a mapping, bytes exchanged between the host application and the remote device appear here.
+No log entries yet
+No events
+No traffic
+No reply records
+No mappings yet. Add one below; each session can bind only one rule.
+Expand sidebar
+Length
+Frame {n}
+Envelope
+Frame Envelope · custom fields
+Frame Envelope / custom fields
+Frame envelope (topbar "Frame envelope") is a header + body + trailer scheme independent of the payload; segment types include fixed bytes, checksum, length, counter and timestamp. The duplicate entry below the send box has been removed.
+Frame envelope failed: {msg}
+Frame envelope enabled: {name}
+Frame Envelope and Batch Send
+Header
+Header segments (prepended in order)
+Footer
+Footer segments (appended in order)
+Frame preview (first {n} frames, checksums recomputed)
+Real COM port
+Real COM port (driver port pair)
+Real COM backend: install a com0com / VSPD style kernel driver and create a port pair yourself. This app does not install or distribute drivers and does not call external configuration programs.
+Real COM backend: choose one end of the pair as the port CommBridge opens and the other as the port left for the host application. The pairing is specified manually and saved with the configuration; the ↻ button re-enumerates ports. com0com names its ports CNCA0 / CNCB0 by default, so legacy apps that only scan COMx need them renamed in the driver tool.
+Round repeat count
+Body
+Regex
+Invalid regular expression
+Certificates / key
+Got it
+Running…
+Value
+Value / preview bytes
+Value cannot be encoded
+End
+Read-only
+Read-only (auto-reply cannot overwrite)
+Selected client disconnected: {peer}
+Command alias (optional)
+Command content
+Pin
+The data view in the middle shows received and sent data live, switchable between HEX / ASCII / mixed display, with millisecond timestamps.
+Choose the interface language in Settings; connection status, monitor records, system logs and main-process messages switch together.
+Repeat count
+Repeat interval (ms)
+Rename
+Retry
+Reload
+Reset
+Host
+Main process
+Uncaught exception in main process: {msg}
+Unhandled Promise rejection in main process: {msg}
+Forward
+Forward to: 
+Status
+Resource load failed: {msg}
+Child process exited: {type} - {reason}
+Field
+Byte
+Byte {i} · click to set as variable
+Byte {i}: click to toggle variable
+Byte pattern
+Byte preview (click a byte to set it as variable)
+Literal mismatch
+Custom
+Auto scroll
+Crashes, runtime errors and warnings are recorded automatically, written per day into logs/ next to the executable. Content is redacted and contains no frame payloads or passwords.
+Three kinds of entries are recorded: crashes (abnormal process exit / uncaught exception), errors (connection / send / script failures), and warnings (console errors / config read-write failures).
+Auto Reply
+Auto-reply not firing? Confirm the rule is enabled, its scope includes the session, and the match pattern matches the whole frame length; increase the frame idle timeout if frames arrive in chunks.
+Auto-reply rule compilation failed: {msg}
+Auto-reply send failed: {msg}
+Auto reconnect
+Reconnecting... (attempt {n})
+Self-test timed out: RFC2217 negotiation did not complete within {ms} ms
+Self-test timed out: probe was not read back from the peer within {ms} ms
+Self-test call failed: {msg}
+Self-test passed
+Self-test failed
+Testing…
+Total frames exceed 100000; narrow the range or reduce rounds
+Total length
+Multicast interface
+Multicast group
+Multicast group hint: leave empty to disable multicast; enter a class D address (224.0.0.0 - 239.255.255.255) to join that group, e.g. 239.1.2.3. On multi-NIC machines you can also set the multicast interface; leave it empty to let the system choose.
+Maximize / Restore
+Max frame gap
+Max value
+Max value cannot be less than start value
+Last 30 s - 500 ms per bucket
+Minimize
+Min frame gap
+Final frame
+The left sidebar can be collapsed to an icon rail with the "« / »" buttons. Sessions can still be switched and created while collapsed, and the collapsed state is saved with the configuration.
+Applies to sessions (none = all sessions)
+ALGO supports SUM8, XOR, CRC8, CRC8-MAXIM, CRC16, CRC16-MODBUS, CRC16-CCITT and CRC32; try them in the Checksum tab of the "∑ Toolbox".
+ASCII mode supports escapes: \r \n \t \0 \\ \xHH \uXXXX; HEX mode accepts AA 55 or \xAA\x55, spaces optional.
+Base64 encode / decode
+Base64 error: {code}
+Base64 contains invalid characters
+Base64 text → output
+Base64 length is not a multiple of 4 (turn off "Keep = padding" or enable "Ignore whitespace and line breaks")
+body incomplete
+body complete
+BREAK is reported as status only; no real electrical timing is produced
+CA certificate
+CommBridge is an integrated serial + network debugging tool. Browse the syntax reference and FAQ by topic, and search in either Chinese or English.
+Port opened by CommBridge
+CommBridge runtime error / crash log
+DCE→DTE output
+DTE→DCE {f1} frames / {b1} B · DCE→DTE {f2} frames / {b2} B
+DTE→DCE input
+Invalid HEX query
+HEX input contains invalid characters or has an odd length
+HEX search ignores spaces and separators (e.g. 55 0f matches AA 55 0F 12). An invalid regex only filters by direction instead of clearing the data view.
+HEX bytes
+HTTP response headers are not complete yet
+HTTP body is not complete yet
+JSON formatting
+JSON rule: after stripping HTTP headers, match on a $.path (empty expected value = match if the path exists); bind field values to global variables and reference them in the reply.
+JSON parse failed: {code}
+Seeing "body incomplete" or "chunked / gzip unsupported" in the JSON panel? The panel uses Content-Length to decide whether the body is complete; for fragmented frames turn off "Wait for complete body" or wait for the whole frame. Transfer-Encoding: chunked and Content-Encoding: gzip must be decoded by an external tool first, then pasted into the JSON formatting tab of the "∑ Toolbox".
+JSON condition path cannot be empty
+JSON files
+JSON field
+MIME folding every 76 characters
+MQTT error: {msg}
+MQTT subscribe failed: {msg}
+MQTT Client
+MQTT Client: messages from subscribed topics appear in RX, sending goes to the publish topic; QoS 0/1/2, Retain, multiple subscriptions and auto-reconnect are supported.
+MQTT disconnected
+MQTT not connected
+MQTT connected {url} · subscribed {topic}
+MQTT mTLS: after enabling "TLS / mTLS" you can select a CA certificate, client certificate and client key (PEM), and disable server certificate chain verification.
+mTLS fails? Make sure CA / client certificate / key paths are readable PEM files; for self-signed certificates temporarily disable "Verify certificate chain" to isolate the issue.
+mTLS certificate read failed: {msg}
+RFC2217 negotiation OK: server advertised COM-PORT-OPTION
+The RX suppression window is computed per rule + session (default 50ms) to prevent a reply being matched again and causing a loop; scope can be limited to selected sessions.
+SUM8 (additive)
+TCP / RFC2217 (no driver)
+TCP port {port} is already used by another mapping
+TCP port must be an integer between 1 and 65535
+TCP Server
+The TCP server "Send target" is now a flexible-width select (hover to see the full address); the "Clients" button next to it opens a list popover with search, copy address, set as target and restore broadcast. IPv6 and long host names are no longer truncated.
+TCP server listening :{port}
+TCP backend: listens on 127.0.0.1 with no administrator rights; legacy apps that only accept COMx can connect through com2tcp / hub4com. BREAK and baud-rate pacing are status only and produce no real timing.
+TCP backend: set a local listen port and start the mapping. The app listens on 127.0.0.1 and negotiates RFC 2217 COM-PORT-OPTION; software that supports network serial ports can connect directly, while apps that only accept COMx need com2tcp / hub4com to map the TCP port to a virtual COM port.
+The TCP backend has no port pair direction concept; the self-test injects no probe bytes into the session
+TCP Client
+A TCP client connects to a remote host; a TCP server accepts multiple clients and the config bar "Send target" can broadcast or address one client. The "Clients" button opens a popover to search, copy and quickly set a target. UDP lets you set a local port and a remote address.
+TCP disconnected
+TCP link OK: reachable and RFC2217 negotiation succeeded
+TCP connected {host}:{port}
+TCP self-test failed: cannot connect to the local listener port
+UDP listening :{port}
+In the UDP config bar, enable Allow broadcast or enter a Multicast group (with an optional interface). Once joined, outgoing packets are automatically addressed to the multicast group.
+The "i" icons next to the UDP "Multicast group" and MQTT "Subscribe topics" inputs show the full usage hint on hover, so truncated placeholder text is no longer the only source of help.
+v1.8: Global variables, JSON and the Toolbox
+XOR

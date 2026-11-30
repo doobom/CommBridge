@@ -1,0 +1,33 @@
+# 依赖
+node_modules/
+
+# 构建 / 打包产物
+dist/
+dist-electron/
+dist-out/
+dist_*/
+release/
+build-win*/
+win-unpacked/
+*.blockmap
+*.tsbuildinfo
+
+# 本地 Electron 运行时（CI 由 electron-builder 自行下载，体积数百 MB，不入库）
+electron-runtime/
+electron-runtime-locales-all/
+
+# 本地数据、日志与临时文件
+*.log
+*.tmp.txt
+*.bak
+/main.js
+audit-report.json
+commbridge.config.json
+logs/
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.local

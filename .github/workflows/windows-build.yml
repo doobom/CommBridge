@@ -1,0 +1,68 @@
+# Windows 发行构建：完整打包（不使用 --pd），并在上传前做产物自检。
+# 不使用 --pd 是刻意的：复用模式会跳过 electronLanguages 清理、afterPack 钩子
+# 与主 exe 的 rcedit 品牌化，容易造成静默回退（见 README「主进程打包」）。
+name: Windows build
+
+# 自动构建与发布统一由 release.yml（版本号变更触发）负责；
+# 本 workflow 收敛为「只打 Windows 包、不发布」的手动场景，避免与 release.yml 重复构建。
+on:
+  workflow_dispatch:
+    inputs:
+      output_dir:
+        description: 'electron-builder output directory'
+        required: false
+        default: 'dist-out'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      OUT_DIR: ${{ github.event.inputs.output_dir || 'dist-out' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npx tsc -p tsconfig.json --noEmit
+
+      - name: Pre-build gates (i18n / tests / audit)
+        run: npm run verify
+
+      - name: Build renderer + main/preload bundles
+        run: npm run build
+
+      # 完整打包：会执行 pack 阶段（rcedit / electronLanguages / afterPack）
+      - name: Build Windows distributables (full pack)
+        run: npx electron-builder --win -c.directories.output=${{ env.OUT_DIR }}
+        env:
+          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+
+      - name: Verify distributables
+        run: node tools/verify-dist.cjs ${{ env.OUT_DIR }}
+
+      - name: Verify native serialport module
+        shell: bash
+        run: |
+          ELECTRON_RUN_AS_NODE=1 "./${{ env.OUT_DIR }}/win-unpacked/CommBridge.exe" verify-native.cjs "${{ env.OUT_DIR }}"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: commbridge-windows
+          path: |
+            ${{ env.OUT_DIR }}/CommBridge-Setup-*.exe
+            ${{ env.OUT_DIR }}/CommBridge-Portable-*.exe
+            ${{ env.OUT_DIR }}/CommBridge-*-win-x64.zip
+          if-no-files-found: error
+          retention-days: 14
