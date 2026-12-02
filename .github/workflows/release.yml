@@ -71,9 +71,15 @@ jobs:
           npx tsc -p tsconfig.node.json --noEmit
       - name: Build renderer + main/preload bundles
         run: npm run build
-      # 完整打包（不使用 --pd）：保留 rcedit 品牌化、electronLanguages 裁剪与 afterPack
+      # 完整打包（不使用 --pd）：保留 rcedit 品牌化、electronLanguages 裁剪与 afterPack。
+      # 必须用 bash：PowerShell + npx.cmd 会把 "-c.xxx=yyy" 拆成两个参数，使 electron-builder
+      # 把 ".xxx=yyy" 当成 --config 文件路径并报 ENOENT（见 2026-11-30 失败日志）。
       - name: Package Windows distributables
-        run: npx electron-builder --win -c.directories.output=dist-win
+        shell: bash
+        env:
+          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+        run: npx electron-builder --win "-c.directories.output=dist-win" --publish never
       - name: Verify distributables
         run: node tools/verify-dist.cjs dist-win
       - name: Verify native serialport module
@@ -102,6 +108,13 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      # 与 Windows 保持同一套门禁，避免 macOS 分支单独劣化（verify-dist 是 Windows 产物专用，此处不适用）
+      - name: Pre-build gates (i18n / tests / audit)
+        run: npm run verify
+      - name: Type check (renderer + main)
+        run: |
+          npx tsc -p tsconfig.json --noEmit
+          npx tsc -p tsconfig.node.json --noEmit
       - name: Build renderer + main/preload bundles
         run: npm run build
       # Windows 只提供 icon.ico；macOS 需要 icns，由仓库内的 PNG 现场生成
@@ -115,7 +128,11 @@ jobs:
           done
           iconutil -c icns build/icon.iconset -o build/icon.icns
       - name: Package macOS distributables
-        run: npx electron-builder --mac -c.directories.output=dist-mac -c.mac.icon=build/icon.icns
+        shell: bash
+        env:
+          ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
+          ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+        run: npx electron-builder --mac "-c.directories.output=dist-mac" "-c.mac.icon=build/icon.icns" --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: commbridge-mac
@@ -128,9 +145,39 @@ jobs:
     if: needs.check.outputs.changed == 'true'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+      - name: Build checksums and release notes
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          mapfile -t files < <(find artifacts -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.dmg' \) | sort)
+          # 校验和文件里去掉 artifact 子目录前缀，便于用户直接核对下载文件名
+          sha256sum "${files[@]}" | sed 's#artifacts/[^/]*/##' > SHA256SUMS.txt
+          files+=(SHA256SUMS.txt)
+          printf 'release assets:\n'; printf '  %s\n' "${files[@]}"
+          prev=$(git tag --sort=-v:refname | grep -v -x "$tag" | head -1 || true)
+          {
+            echo "## CommBridge $VERSION"
+            echo
+            echo "Automated Windows + macOS build. Verify downloads against \`SHA256SUMS.txt\`."
+            echo
+            echo "### Changes"
+            echo
+            if [ -n "$prev" ]; then
+              git log "$prev..HEAD" --pretty=format:'- %s (%h)' --no-merges
+            else
+              git log -20 --pretty=format:'- %s (%h)' --no-merges
+            fi
+            echo
+          } > RELEASE_NOTES.md
+          printf '%s\n' "${files[@]}" > release-assets.txt
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -138,12 +185,11 @@ jobs:
         run: |
           set -euo pipefail
           tag="v$VERSION"
-          mapfile -t files < <(find artifacts -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.dmg' \) | sort)
-          printf 'release assets:\n'; printf '  %s\n' "${files[@]}"
+          mapfile -t files < release-assets.txt
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$tag" --notes-file RELEASE_NOTES.md --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$tag" "${files[@]}" --repo "$GITHUB_REPOSITORY" \
-              --title "CommBridge $VERSION" \
-              --notes "Automated Windows + macOS build for CommBridge $VERSION."
+              --title "CommBridge $VERSION" --notes-file RELEASE_NOTES.md
           fi

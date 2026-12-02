@@ -395,4 +395,8 @@ export function logConfigFailure(operation: 'load' | 'save', message: string) {
   }));
 }
 
-export function getLogDir() { return logDir; }
+/** 「关于」栏目读取当前生效的日志目录；目录尚未选定时按同一套规则解析并缓存，保证与实际写盘位置一致。 */
+export function getLogDir(): string {
+  if (!logDir) logDir = resolveLogDir();
+  return logDir;
+}

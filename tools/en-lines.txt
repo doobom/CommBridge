@@ -48,6 +48,7 @@ Compare: click two log lines in the data view to set frame A and frame B. Differ
 Search supports text, HEX bytes and regular expressions. Filter by RX / TX / system direction, toggle case sensitivity; matches are highlighted live and the match count is shown at the right.
 Record captures new RX/TX frames from the moment recording starts. You can stop, save as JSON, or load someone else's recording. Up to 20000 frames; the file is self-describing and portable across machines.
 Dissect splits a frame into a field tree using a plain-text template: one line per name,offset,length,type,endian,radix. Types: uint / int / hex / ascii / bits. Negative offsets count back from the end of the frame.
+Settings → About shows the version, contact email commbridge@def.run, Electron / Node / Chromium and platform/architecture, plus the config file and log directory. Click "Copy diagnostics" to copy all of it to the clipboard and attach it when reporting an issue so version and environment differences can be identified.
 Settings > Global Variables maintains a table of name, value, encoding (UTF-8 / HEX / u8 / u16 / u32 little- or big-endian), read-only and persistence flags; variables marked persistent are saved with commbridge.config.json.
 File: pick any binary file and send it chunk by chunk with configurable chunk size and inter-chunk delay. Progress percentage and chunk count update live; you can stop at any time, and large files are never loaded into memory at once.
 Stats shows RX/TX rate curves for the last 30 seconds, cumulative bytes and frame counts, peak rates, and minimum / average / maximum inter-frame gaps to help judge link stability.
@@ -83,6 +84,7 @@ Dark
 Removed
 Write captured variables into the global variable table (so later frames or the send box can reference them)
 Maps a session bidirectionally to a virtual serial port: bytes written by the host application are forwarded to the remote device unchanged, and remote bytes are returned unchanged; the session view marks them with the vsp tag.
+Version
 Version {v}
 Help
 Help / User Guide
@@ -173,6 +175,7 @@ Serial port not open; open it first
 Serial port not open or status read failed
 Serial opened {path} @ {baud}
 Serial closed
+Serial & network debugging tool with virtual serial port bridge
 The close button in the top-right corner fills the full button height with a red background and reaches the window edge on hover; inputs, selects, refresh and signal-line buttons in the config bar now share one height.
 Always on top
 Extract a JSON fragment from mixed text
@@ -275,6 +278,7 @@ Send input syntax
 TX frames
 Send interrupted: {msg}
 TX bytes
+Attach the diagnostics when reporting an issue to help identify version and environment differences.
 Verify the reverse direction (host → remote) with real traffic: the self-test injects no bytes into the session
 Plan
 Plan not found
@@ -289,6 +293,7 @@ Append \r\n
 Copy
 Copy address
 Copy result
+Copy diagnostics
 This TCP port is already used by another mapping
 This serial port is already used by another mapping
 This session already has a mapping; each session can bind only one bridge rule
@@ -311,6 +316,7 @@ Off
 Close
 Close · {name} · {detail}
 When off, the workspace stays empty and you create sessions manually.
+About
 Broadcast (all {n} clients)
 Rule editor
 The "Port pair self-test" button in the rule table: for the real COM backend, CommBridge temporarily opens "the other end reserved for the host", writes a fixed probe on its own end and reads it back on the peer end to confirm pair direction and driver passthrough (if the peer is already occupied by the host application, a clear message is shown and the port is released immediately after the test); for the TCP backend it verifies that the local port is reachable and that the server advertises the RFC 2217 COM-PORT-OPTION. The self-test never injects bytes into the remote session; use real traffic to confirm the reverse path.
@@ -433,6 +439,7 @@ Connection does not exist or is not open
 Connection error: {msg}
 Connection failed: {msg}
 Connecting…
+Contact
 Either backend can be used: the real COM port backend relies on a port pair created by a com0com / VSPD kernel driver you installed beforehand; the TCP / RFC2217 backend is a built-in local TCP service requiring no administrator rights. Neither backend installs or distributes a driver, and no external configuration program is invoked.
 Light
 Save as
@@ -485,6 +492,7 @@ Config {op} failed: {msg}
 Failed to save config: {msg}
 Failed to read config: {msg}
 Auto reconnect in the config bar reopens the connection at the set interval after a disconnect or error, and also reopens a serial port when the device is plugged back in. MQTT keeps using the client library's own reconnect.
+Config file
 commbridge.config.json is stored next to the executable; if the install directory is read-only the app falls back to browser local storage. Copy the whole directory to migrate.
 Configure mapping
 Batch
@@ -498,6 +506,7 @@ Match mode
 Offset
 Frame assembly idle timeout (ms, max gap between bytes of one frame)
 Avg frame gap
+Platform
 Expected value (empty = match if the path exists)
 Start
 Startup precondition: the mapped session must be opened in the session panel first; starting the bridge while disconnected is rejected with a clear message. After a restart or a workspace snapshot import, only rules are restored — mappings that were running are rebuilt only once that session actually connects, so host bytes are never written into an empty connection.
@@ -761,6 +770,7 @@ Imported {n} sessions
 Imported {n} raw bytes; click a byte to set the variable, and replace the trailing checksum byte with a dynamic checksum field
 Disconnected
 Copied path {path}
+Diagnostics copied
 Skipped {n} invalid definition lines
 Replied {n} bytes
 Temporarily opened peer port {port}
@@ -800,6 +810,8 @@ Source session (forward received data)
 Out of range
 Allow broadcast
 Runtime error / crash logs
+Runtime
+Loading runtime info…
 Running
 Mark one byte as a variable and send frames step by step from start value to max value with a delay between frames. Checksum fields are recomputed on the substituted bytes each time.
 Type into the send box at the bottom and click "Send" or press Ctrl + Enter. ASCII / HEX, escape sequences and dynamic checksum fields are supported.

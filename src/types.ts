@@ -177,6 +177,19 @@ export interface VspSelfTestResult {
   checks: string[];
 }
 
+/** 「关于」栏目展示的运行时诊断信息，由主进程一次性下发。 */
+export interface AppInfo {
+  version: string;
+  productName: string;
+  electron: string;
+  node: string;
+  chrome: string;
+  platform: string;
+  arch: string;
+  configPath: string;
+  logDir: string;
+}
+
 // 快捷指令（别名 + 内容 + 模式），可保存并在发送面板复用 / 修改
 export interface QuickCommand {
   name: string; // 别名
@@ -504,6 +517,8 @@ export interface CommAPI {
   offError(cb: (e: ErrorEvent) => void): void;
   saveLog(b64: string, defaultName: string): Promise<{ ok: boolean; path?: string; message?: string }>;
   getAppPath(): Promise<string>;
+  getAppInfo(): Promise<AppInfo>;
+  copyText(text: string): Promise<boolean>;
   selectCertFile(): Promise<string | null>; // 选择 PEM 证书/私钥文件，取消返回 null
   windowControl(action: 'min' | 'max' | 'close'): void;
   setAlwaysOnTop(on: boolean): Promise<boolean>;

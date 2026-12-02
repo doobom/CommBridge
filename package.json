@@ -1,6 +1,6 @@
 {
   "name": "commbridge",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "CommBridge — 串口与网络调试助手（Serial & Network Debugging Tool）",
   "author": "沐弦",
   "license": "MIT",

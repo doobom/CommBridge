@@ -3,6 +3,7 @@ import type { CommController } from '../hooks/useComm';
 import type { Locale, SessionKind } from '../types';
 import { useI18n } from '../i18n';
 import VariablesSection from './VariablesSection';
+import AboutSection from './AboutSection';
 
 const KINDS: { value: SessionKind; label: string }[] = [
   { value: 'serial', label: '串口' },
@@ -175,6 +176,8 @@ export default function SettingsDrawer({ comm, onClose }: { comm: CommController
           </div>
           {wsMsg && <div className="hint">{wsMsg}</div>}
         </div>
+
+        <AboutSection />
 
         <div className="settings-foot">{t('所有设置会自动保存到可执行文件同目录的 commbridge.config.json。')}</div>
       </div>

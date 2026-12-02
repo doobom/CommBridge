@@ -42,8 +42,10 @@ jobs:
         run: npm run build
 
       # 完整打包：会执行 pack 阶段（rcedit / electronLanguages / afterPack）
+      # 必须用 bash：PowerShell + npx.cmd 会拆坏 "-c.xxx=yyy"，详见 release.yml 注释
       - name: Build Windows distributables (full pack)
-        run: npx electron-builder --win -c.directories.output=${{ env.OUT_DIR }}
+        shell: bash
+        run: npx electron-builder --win "-c.directories.output=${{ env.OUT_DIR }}" --publish never
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/

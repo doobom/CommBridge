@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type {
+  AppInfo,
   AppLogEntry,
   AppLogSnapshot,
   CommAPI,
@@ -53,6 +54,8 @@ const api: CommAPI = {
   setSignals: (sessionId, rts, dtr) => ipcRenderer.invoke('setSignals', sessionId, rts, dtr),
   saveLog: (b64, defaultName) => ipcRenderer.invoke('saveLog', b64, defaultName),
   getAppPath: () => ipcRenderer.invoke('getAppPath'),
+  getAppInfo: () => ipcRenderer.invoke('app-info') as Promise<AppInfo>,
+  copyText: (text: string) => ipcRenderer.invoke('app-copy-text', text) as Promise<boolean>,
   selectCertFile: () => ipcRenderer.invoke('selectCertFile') as Promise<string | null>,
   windowControl: (action) => ipcRenderer.send('window-control', action),
   setAlwaysOnTop: (on) => ipcRenderer.invoke('setAlwaysOnTop', on) as Promise<boolean>,

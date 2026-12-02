@@ -1,34 +1,12 @@
-Local listener port {port} is reachable
-Port pair self-test
-Port pair self-test failed: error reading the peer port
-Port pair self-test passed: {a} → {b} forwards data
-Failed to open peer port: {msg}
-Failed to read peer port: {msg}
-Verify the reverse direction (host → remote) with real traffic: the self-test injects no bytes into the session
-Direction confirmed: the probe written by CommBridge was read back from "{port}"
-The "Port pair self-test" button in the rule table: for the real COM backend, CommBridge temporarily opens "the other end reserved for the host", writes a fixed probe on its own end and reads it back on the peer end to confirm pair direction and driver passthrough (if the peer is already occupied by the host application, a clear message is shown and the port is released immediately after the test); for the TCP backend it verifies that the local port is reachable and that the server advertises the RFC 2217 COM-PORT-OPTION. The self-test never injects bytes into the remote session; use real traffic to confirm the reverse path.
-Session not connected
-Session not connected; open the session before starting the bridge
-Session not connected: only the host-side link is verified; connect first, then validate the full path with real traffic
-Session connected
-Session connected; bridged bytes can reach the remote end
-Connection failed: {msg}
-Startup precondition: the mapped session must be opened in the session panel first; starting the bridge while disconnected is rejected with a clear message. After a restart or a workspace snapshot import, only rules are restored — mappings that were running are rebuilt only once that session actually connects, so host bytes are never written into an empty connection.
-Open the mapped session before starting the bridge; startup is rejected while the session is disconnected. Once the session connects, mappings that were running in the previous run are rebuilt automatically.
-Start this mapping first; the self-test requires a running bridge instance
-Fill in "the other end reserved for the host" to verify the port pair direction
-Failed to write probe: {msg}
-Cannot open the peer port; it may already be occupied by the host application. Close it and retry.
-Verify port pair direction and link availability without injecting probe bytes into the session
-Temporarily opened peer port {port}
-Mapping is not bound to a session; cannot start the bridge
-Self-test timed out: RFC2217 negotiation did not complete within {ms} ms
-Self-test timed out: probe was not read back from the peer within {ms} ms
-Self-test call failed: {msg}
-Self-test passed
-Self-test failed
-Testing…
-RFC2217 negotiation OK: server advertised COM-PORT-OPTION
-The TCP backend has no port pair direction concept; the self-test injects no probe bytes into the session
-TCP link OK: reachable and RFC2217 negotiation succeeded
-TCP self-test failed: cannot connect to the local listener port
+Settings → About shows the version, contact email commbridge@def.run, Electron / Node / Chromium and platform/architecture, plus the config file and log directory. Click "Copy diagnostics" to copy all of it to the clipboard and attach it when reporting an issue so version and environment differences can be identified.
+Version
+Serial & network debugging tool with virtual serial port bridge
+Attach the diagnostics when reporting an issue to help identify version and environment differences.
+Copy diagnostics
+About
+Contact
+Config file
+Platform
+Diagnostics copied
+Runtime
+Loading runtime info…

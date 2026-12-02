@@ -1,10 +1,10 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, shell } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ConnectionManager } from './connections';
 import { VirtualPortBridge } from './virtualPortBridge';
-import { initAppLog, logConfigFailure, logError, startCrashCapture } from './appLog';
-import type { DataEvent, ErrorEvent, Locale, PersistedConfig, Session, StatusEvent, VirtualPortRule, VspSignals } from '../src/types';
+import { getLogDir, initAppLog, logConfigFailure, logError, startCrashCapture } from './appLog';
+import type { AppInfo, DataEvent, ErrorEvent, Locale, PersistedConfig, Session, StatusEvent, VirtualPortRule, VspSignals } from '../src/types';
 import { setGlobalLang, tr } from '../src/i18n/strings';
 
 // 崩溃捕获必须尽早注册（crashReporter 与 process 级钩子），否则漏掉启动期崩溃
@@ -67,9 +67,17 @@ function createWindow() {
     },
   });
 
-  // 在外部浏览器打开链接而非内嵌
+  // 在外部浏览器打开链接而非内嵌；「关于」栏目新增外链后收敛为协议白名单，
+  // 避免渲染端一旦被注入恶意链接时把 file:// / javascript: 之类交给系统直接执行。
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    try {
+      const { protocol } = new URL(url);
+      if (protocol === 'https:' || protocol === 'http:' || protocol === 'mailto:') {
+        void shell.openExternal(url);
+      }
+    } catch {
+      // 无法解析的 URL 一律拒绝
+    }
     return { action: 'deny' };
   });
 
@@ -260,6 +268,28 @@ ipcMain.handle('setForward', async (_e, rules) => {
 });
 
 ipcMain.handle('getAppPath', async () => app.getAppPath());
+
+// 「关于」栏目：版本与运行时诊断信息；不暴露任何凭证或用户数据
+ipcMain.handle('app-info', async (): Promise<AppInfo> => ({
+  version: app.getVersion(),
+  productName: app.getName(),
+  electron: process.versions.electron || '',
+  node: process.versions.node || '',
+  chrome: process.versions.chrome || '',
+  platform: process.platform,
+  arch: process.arch,
+  configPath: CONFIG_PATH,
+  logDir: getLogDir(),
+}));
+
+ipcMain.handle('app-copy-text', async (_e, text: string): Promise<boolean> => {
+  try {
+    clipboard.writeText(String(text || ''));
+    return true;
+  } catch {
+    return false;
+  }
+});
 
 // 选择 PEM 证书 / 私钥文件（用于 MQTT mTLS）
 ipcMain.handle('selectCertFile', async () => {
