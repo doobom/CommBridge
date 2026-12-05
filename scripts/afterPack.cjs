@@ -80,11 +80,30 @@ function pruneUnpacked(root) {
   return { removedFiles, removedBytes };
 }
 
+/** macOS 的资源目录在 .app bundle 内；Windows / Linux 才直接在 appOutDir 下。 */
+function resolveMacResources(appOutDir) {
+  const candidates = [path.join(appOutDir, 'CommBridge.app', 'Contents', 'Resources')];
+  try {
+    for (const name of fs.readdirSync(appOutDir)) {
+      if (name.endsWith('.app')) {
+        candidates.push(path.join(appOutDir, name, 'Contents', 'Resources'));
+      }
+    }
+  } catch {
+    /* appOutDir 尚未生成，回退到默认候选 */
+  }
+  return candidates.find((p) => fs.existsSync(p)) || candidates[0];
+}
+
 module.exports = async function afterPack(context) {
   const appOutDir = context.appOutDir;
   // electron-builder 传入 'win32' | 'darwin' | 'linux'；本地直接调用时回退到当前平台
   const platform = context.electronPlatformName || process.platform;
-  const resources = path.join(appOutDir, 'resources');
+  // 修正：先前统一用 appOutDir/resources，macOS 上该路径不存在，导致 prebuild 裁剪与
+  // junk 清理被整体跳过（v1.9.2 第二次 CI 由 verify-mac.cjs 捕获：10 个 .node 中 9 个非 darwin）。
+  const resources = platform === 'darwin'
+    ? resolveMacResources(appOutDir)
+    : path.join(appOutDir, 'resources');
   const unpacked = path.join(resources, 'app.asar.unpacked');
   const prebuilds = path.join(
     unpacked,

@@ -90,6 +90,7 @@ CommBridge 面向嵌入式 / 智能化弱电 / 物联网工程师，把「串口
   - **Release 增强**：每次发布附带 `SHA256SUMS.txt` 校验和与按提交记录自动生成的变更日志；macOS 构建补齐与 Windows 一致的 `verify` / 双 `tsc` 门禁
 - **发行加固（v1.9.2）**
   - **macOS 双架构产物修复**：`dmg.artifactName` 加 `${arch}`，x64 与 arm64 不再写同一文件互相覆盖；`verify-mac.cjs` 在上传前校验两个带架构后缀的 dmg、UDIF trailer、`Info.plist` 版本与 darwin 原生模块裁剪
+  - **macOS afterPack 路径修正**：资源目录按平台解析，macOS 分支不再跳过 prebuild 裁剪，发行包去掉 9 个无关平台的原生二进制
   - **发布防误发**：`check` 校验 semver、统一输出 `tag` 给下游 job，同名 tag 已指向其它提交时拒绝 `--clobber` 覆盖，重跑同一提交仍幂等
   - **「关于」可测化**：诊断文本抽为 `src/utils/appInfo.ts` 纯函数（`formatDiagnostics` / `isAppInfo`），补 6 项单测；字段缺失逐项降级为 `-`，不整体失效
   - **签名凭据预留与人工验收清单**：CI 仅在 Secrets 非空时导出签名 / 公证变量，未配置时保持未签名产物不变；README 新增 10 项人工验收清单（真 COM 端口对、双架构 dmg 等）
@@ -288,7 +289,7 @@ release (ubuntu-latest)：下载两份 artifact → 生成 SHA256SUMS.txt + RELE
 
 该修复已用与 CI 完全相同的命令形式在本机 Git Bash 实测：`npx electron-builder --win --dir "-c.directories.output=dist-ci-check" --publish never` 输出 `appOutDir=dist-ci-check\win-unpacked`，未再出现 `ENOENT`，证明 bash 下 electron-builder 的 `-c.<dot.path>=value` 点号配置能被正确解析，根因确为 PowerShell 的参数拆分。CI 失败日志同时显示 `npm ci` / `verify` / 双 `tsc` / `npm run build` 全部通过，`GITHUB_TOKEN Permissions: Contents: write` 已生效，故障仅限打包步骤。
 
-`afterPack.cjs` 按 `context.electronPlatformName` 裁剪串口原生 prebuild：Windows 保留 `win32-x64` 并注入 RI-enabled 补丁二进制，macOS 保留 `darwin-x64+arm64` 且跳过 Windows 专用补丁，因此双平台共用同一份打包配置。
+`afterPack.cjs` 按 `context.electronPlatformName` 裁剪串口原生 prebuild：Windows 保留 `win32-x64` 并注入 RI-enabled 补丁二进制，macOS 保留 `darwin-*` 且跳过 Windows 专用补丁。**资源目录必须按平台解析**：Windows / Linux 是 `<appOutDir>/resources`，macOS 是 `<appOutDir>/CommBridge.app/Contents/Resources`。v1.9.2 第二次 CI 由 `verify-mac.cjs` 发现 macOS 分支沿用了 Windows 路径，导致 `prebuilds` 找不到、裁剪整体跳过，`app.asar.unpacked` 里残留 9 个非 darwin 平台的 `.node`（日志 `foreign=9`，`afterPack` 打印 `dropped prebuilds: none`）；现已改为 `resolveMacResources()`，并在本地用模拟 app bundle 验证两个平台分别只剩 `darwin-*` / `win32-x64`。
 
 > workflow 已随 v1.9.0 入库，`master` 上任何使 `package.json` 版本号变化的 push 都会自动触发 `Version release`（例如 v1.9.0 → v1.9.1；本轮 v1.9.1 → v1.9.2 的推送同样会触发）。也可在 Actions 页手动 `Run workflow` 强制重跑。仓库 Settings → Actions → General → Workflow permissions 需为 **Read and write**，否则 `GITHUB_TOKEN` 无法创建 Release；当前已确认生效。v1.9.1 的四个 job（`check` / `build-win` / `build-mac` / `release`）已全部 success 并发布 Release。
 
