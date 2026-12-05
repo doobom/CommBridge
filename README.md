@@ -92,7 +92,7 @@ CommBridge 面向嵌入式 / 智能化弱电 / 物联网工程师，把「串口
   - **macOS 双架构产物修复**：`dmg.artifactName` 加 `${arch}`，x64 与 arm64 不再写同一文件互相覆盖；`verify-mac.cjs` 在上传前校验两个带架构后缀的 dmg、UDIF trailer、`Info.plist` 版本与 darwin 原生模块裁剪
   - **发布防误发**：`check` 校验 semver、统一输出 `tag` 给下游 job，同名 tag 已指向其它提交时拒绝 `--clobber` 覆盖，重跑同一提交仍幂等
   - **「关于」可测化**：诊断文本抽为 `src/utils/appInfo.ts` 纯函数（`formatDiagnostics` / `isAppInfo`），补 6 项单测；字段缺失逐项降级为 `-`，不整体失效
-  - **签名凭据预留与人工验收清单**：CI 从 Secrets 读取签名 / 公证变量，未配置时跳过且产物行为不变；README 新增 10 项人工验收清单（真 COM 端口对、双架构 dmg 等）
+  - **签名凭据预留与人工验收清单**：CI 仅在 Secrets 非空时导出签名 / 公证变量，未配置时保持未签名产物不变；README 新增 10 项人工验收清单（真 COM 端口对、双架构 dmg 等）
 - **数据转发（⇄ 转发）**
   - 将「源会话」**收到的数据**自动发往一个或多个「目标会话」
   - 典型场景：串口收到数据 → 转发到已连接的 TCP 连接发走
@@ -280,7 +280,7 @@ release (ubuntu-latest)：下载两份 artifact → 生成 SHA256SUMS.txt + RELE
 
 **macOS 架构覆盖修复（v1.9.2）**：`dmg.artifactName` 原为 `CommBridge-${version}.${ext}`，而 `mac.target` 同时构建 x64 与 arm64，CI 日志显示两次都写 `dist-mac/CommBridge-1.9.1.dmg`，后者覆盖前者——v1.9.1 的 macOS Release 实际只剩一个架构。现改为 `CommBridge-${version}-${arch}.${ext}`，两个 dmg 分别保留；`tools/verify-mac.cjs` 强制校验两个带架构后缀的 dmg、UDIF `koly` trailer、`Info.plist` 版本、`app.asar` 与 `darwin` 原生模块裁剪，缺失任一架构即 FAIL，防止该缺陷回归。该脚本在 Windows 上也可用模拟目录自测：完整产物 → `PASSED`（exit 0），去掉架构后缀 → `FAILED`（exit 1）。
 
-**签名凭据已预留**：两个打包 job 从仓库 Secrets 读取 `CSC_LINK` / `CSC_KEY_PASSWORD`，macOS 另读 `APPLE_ID` / `APPLE_APP_SPECIFIC_PASSWORD` / `APPLE_TEAM_ID`；未配置时为空串，electron-builder 明确支持以空串跳过签名，产物行为与当前未签名版本一致。公证仍需 `afterSign` 钩子（`@electron/notarize`），本轮未引入，详见下方「代码签名与公证」。
+**签名凭据已预留**：两个打包 job 用中立名称（`SIGN_CERT` / `SIGN_CERT_PASSWORD` / `NOTARIZE_*`）接收仓库 Secrets，仅在值非空时才 `export` 成 electron-builder 识别的 `CSC_LINK` / `CSC_KEY_PASSWORD` / `APPLE_*`，因此未配置证书时产物仍是未签名版本。**不能把这些变量直接写成空串**：v1.9.2 首次 CI 中 `CSC_LINK=''` 让 electron-builder 误判「证书已配置」，把项目根目录当证书文件解析并报 `⨯ … not a file`，导致 `build-mac` 失败（原判断「空串可安全跳过签名」已据此更正）。公证仍需 `afterSign` 钩子（`@electron/notarize`），本轮未引入，详见下方「代码签名与公证」。
 
 两个打包步骤都设置 `ELECTRON_MIRROR` / `ELECTRON_BUILDER_BINARIES_MIRROR` 指向 npmmirror，降低 Electron 与构建工具二进制下载失败的概率；`release` job 用 `fetch-depth: 0` 取回 tag 历史，用上一个 tag 到 HEAD 的提交记录生成变更日志，并把所有分发产物的 SHA-256 写成 `SHA256SUMS.txt` 一并上传（`sed` 去掉 artifact 子目录前缀，便于直接按下载文件名核对）。
 
@@ -325,7 +325,7 @@ CI 只能验证可自动化的部分：类型、单测、i18n、产物结构与�
 | `APPLE_APP_SPECIFIC_PASSWORD` | macOS | App 专用密码 |
 | `APPLE_TEAM_ID` | macOS | Team ID |
 
-Windows 需 OV / EV 代码签名证书（EV 更快获得 SmartScreen 信誉）；macOS 需 Developer ID Application 证书，且**签名之外还须公证**：`afterSign` 钩子接 `@electron/notarize`，提交 `.app` / `.dmg` 给 Apple 并 staple 票据。该改动会新增构建期依赖，本轮为控制依赖面未引入。未配置 Secrets 时所有变量为空串，electron-builder 跳过签名，产物与当前未签名版本一致。
+Windows 需 OV / EV 代码签名证书（EV 更快获得 SmartScreen 信誉）；macOS 需 Developer ID Application 证书，且**签名之外还须公证**：`afterSign` 钩子接 `@electron/notarize`，提交 `.app` / `.dmg` 给 Apple 并 staple 票据。该改动会新增构建期依赖，本轮为控制依赖面未引入。未配置 Secrets 时打包脚本**不会导出**这些变量，electron-builder 走未签名路径，产物与当前版本一致；请勿在 workflow 的 `env` 里把它们写成空串（原因见上文「签名凭据已预留」）。
 
 ### macOS（需在 macOS 机器上执行）
 

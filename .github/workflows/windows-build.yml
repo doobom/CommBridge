@@ -45,13 +45,17 @@ jobs:
       # 必须用 bash：PowerShell + npx.cmd 会拆坏 "-c.xxx=yyy"，详见 release.yml 注释
       - name: Build Windows distributables (full pack)
         shell: bash
-        run: npx electron-builder --win "-c.directories.output=${{ env.OUT_DIR }}" --publish never
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
-          # 与 release.yml 一致：未配置证书时为空串，electron-builder 跳过签名
-          CSC_LINK: ${{ secrets.CSC_LINK || '' }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD || '' }}
+          # 未配置 Secrets 时不导出签名变量，避免 electron-builder 把空串当证书路径
+          SIGN_CERT: ${{ secrets.CSC_LINK }}
+          SIGN_CERT_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          if [ -n "$SIGN_CERT" ]; then
+            export CSC_LINK="$SIGN_CERT" CSC_KEY_PASSWORD="$SIGN_CERT_PASSWORD"
+          fi
+          npx electron-builder --win "-c.directories.output=${{ env.OUT_DIR }}" --publish never
 
       - name: Verify distributables
         run: node tools/verify-dist.cjs ${{ env.OUT_DIR }}
