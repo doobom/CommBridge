@@ -291,7 +291,7 @@ release (ubuntu-latest)：下载两份 artifact → 生成 SHA256SUMS.txt + RELE
 
 `afterPack.cjs` 按 `context.electronPlatformName` 裁剪串口原生 prebuild：Windows 保留 `win32-x64` 并注入 RI-enabled 补丁二进制，macOS 保留 `darwin-*` 且跳过 Windows 专用补丁。**资源目录必须按平台解析**：Windows / Linux 是 `<appOutDir>/resources`，macOS 是 `<appOutDir>/CommBridge.app/Contents/Resources`。v1.9.2 第二次 CI 由 `verify-mac.cjs` 发现 macOS 分支沿用了 Windows 路径，导致 `prebuilds` 找不到、裁剪整体跳过，`app.asar.unpacked` 里残留 9 个非 darwin 平台的 `.node`（日志 `foreign=9`，`afterPack` 打印 `dropped prebuilds: none`）；现已改为 `resolveMacResources()`，并在本地用模拟 app bundle 验证两个平台分别只剩 `darwin-*` / `win32-x64`。
 
-> workflow 已随 v1.9.0 入库，`master` 上任何使 `package.json` 版本号变化的 push 都会自动触发 `Version release`（例如 v1.9.0 → v1.9.1；本轮 v1.9.1 → v1.9.2 的推送同样会触发）。也可在 Actions 页手动 `Run workflow` 强制重跑。仓库 Settings → Actions → General → Workflow permissions 需为 **Read and write**，否则 `GITHUB_TOKEN` 无法创建 Release；当前已确认生效。v1.9.1 的四个 job（`check` / `build-win` / `build-mac` / `release`）已全部 success 并发布 Release。
+> workflow 已随 v1.9.0 入库，`master` 上任何使 `package.json` 版本号变化的 push 都会自动触发 `Version release`（例如 v1.9.0 → v1.9.1；本轮 v1.9.1 → v1.9.2 的推送同样会触发）。也可在 Actions 页手动 `Run workflow` 强制重跑。仓库 Settings → Actions → General → Workflow permissions 需为 **Read and write**，否则 `GITHUB_TOKEN` 无法创建 Release；当前已确认生效。v1.9.1 与 v1.9.2 的四个 job（`check` / `build-win` / `build-mac` / `release`）均已全部 success 并发布 Release；v1.9.2 的 Release 含 6 个资产：x64 / arm64 两个 dmg、Windows 三个安装包与 `SHA256SUMS.txt`。
 
 **刻意不使用 `--pd`**：复用模式会跳过 `electronLanguages` 清理、`afterPack` 钩子和主 exe 的 rcedit 品牌化，历史上有过「图标 0/7、ProductName=Electron、locales 未裁剪」的静默回退。CI 里每一轮都从干净目录完整 pack，并在上传前用 `verify-dist.cjs` / `verify-mac.cjs` 兜底。产物自检通过后才会上传，避免把退化产物当正式版发出去。
 
