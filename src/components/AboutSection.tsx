@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AppInfo } from '../types';
 import { useI18n } from '../i18n';
-
-const EMAIL = 'commbridge@def.run';
-const REPO = 'https://github.com/doobom/CommBridge';
+import { CONTACT_EMAIL, REPOSITORY_URL, formatDiagnostics } from '../utils/appInfo';
 
 /** 设置 → 关于：版本、联系方式、运行时诊断信息。外链由主进程 setWindowOpenHandler 统一转外部浏览器。 */
 export default function AboutSection() {
@@ -25,18 +23,8 @@ export default function AboutSection() {
       ]
     : [];
 
-  const diagnostic = (): string =>
-    [
-      `CommBridge ${info?.version || '-'}`,
-      `Electron ${info?.electron || '-'} / Node ${info?.node || '-'} / Chromium ${info?.chrome || '-'}`,
-      `${info?.platform || '-'} ${info?.arch || '-'}`,
-      `Config: ${info?.configPath || '-'}`,
-      `Logs: ${info?.logDir || '-'}`,
-      `Contact: ${EMAIL}`,
-    ].join('\n');
-
   const copy = async () => {
-    const ok = await window.api.copyText(diagnostic()).catch(() => false);
+    const ok = await window.api.copyText(formatDiagnostics(info)).catch(() => false);
     setCopied(ok);
     if (ok) window.setTimeout(() => setCopied(false), 2000);
   };
@@ -67,9 +55,9 @@ export default function AboutSection() {
 
       <div className="about-links">
         <span>{t('联系邮箱')}：</span>
-        <a href={`mailto:${EMAIL}`} target="_blank" rel="noreferrer">{EMAIL}</a>
+        <a href={`mailto:${CONTACT_EMAIL}`} target="_blank" rel="noreferrer">{CONTACT_EMAIL}</a>
         <span className="about-sep">·</span>
-        <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>
+        <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">GitHub</a>
         <span className="about-sep">·</span>
         <span>MIT</span>
       </div>

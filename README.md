@@ -88,6 +88,11 @@ CommBridge 面向嵌入式 / 智能化弱电 / 物联网工程师，把「串口
   - **一键复制诊断信息**：把上述运行环境数据复制到剪贴板，反馈问题时随错误日志一并附上，便于定位版本与运行环境差异
   - **CI 编译修复**：Windows runner 打包步骤改用 `shell: bash` 并给 `-c.xxx=yyy` 参数加引号，消除 PowerShell + `npx.cmd` 的参数拆分；追加 `--publish never` 关闭 CI 检测触发的隐式发布
   - **Release 增强**：每次发布附带 `SHA256SUMS.txt` 校验和与按提交记录自动生成的变更日志；macOS 构建补齐与 Windows 一致的 `verify` / 双 `tsc` 门禁
+- **发行加固（v1.9.2）**
+  - **macOS 双架构产物修复**：`dmg.artifactName` 加 `${arch}`，x64 与 arm64 不再写同一文件互相覆盖；`verify-mac.cjs` 在上传前校验两个带架构后缀的 dmg、UDIF trailer、`Info.plist` 版本与 darwin 原生模块裁剪
+  - **发布防误发**：`check` 校验 semver、统一输出 `tag` 给下游 job，同名 tag 已指向其它提交时拒绝 `--clobber` 覆盖，重跑同一提交仍幂等
+  - **「关于」可测化**：诊断文本抽为 `src/utils/appInfo.ts` 纯函数（`formatDiagnostics` / `isAppInfo`），补 6 项单测；字段缺失逐项降级为 `-`，不整体失效
+  - **签名凭据预留与人工验收清单**：CI 从 Secrets 读取签名 / 公证变量，未配置时跳过且产物行为不变；README 新增 10 项人工验收清单（真 COM 端口对、双架构 dmg 等）
 - **数据转发（⇄ 转发）**
   - 将「源会话」**收到的数据**自动发往一个或多个「目标会话」
   - 典型场景：串口收到数据 → 转发到已连接的 TCP 连接发走
@@ -180,7 +185,7 @@ npm run dev
 # 3. 仅构建渲染/主进程产物（前置自动跑 check:i18n）
 npm run build:renderer   # 输出 dist/
 
-# 4. 运行单元测试（Vitest：校验 / 转义 / 动态校验 / 模式匹配与 255 宽度 / 帧封装 / 变量扫描 / 全局变量表 / HTTP-JSON / Base64 / RFC2217 编解码 / 虚拟串口规则 / 日志脱敏与轮转 / 过滤 / 帧分组 / 比对 / 快照 / 速率 / 回放 / 字段解析 / 解析模板别名 / 串口信号线 / 崩溃回归 / i18n，共 244 项）
+# 4. 运行单元测试（Vitest：校验 / 转义 / 动态校验 / 模式匹配与 255 宽度 / 帧封装 / 变量扫描 / 全局变量表 / HTTP-JSON / Base64 / RFC2217 编解码 / 虚拟串口规则 / 日志脱敏与轮转 / 过滤 / 帧分组 / 比对 / 快照 / 速率 / 回放 / 字段解析 / 解析模板别名 / 串口信号线 / 崩溃回归 / i18n，共 250 项）
 npm test
 
 # 5. 重新生成 Logo（SVG / PNG / 多尺寸 ICO，零第三方依赖）
@@ -190,7 +195,7 @@ npm run icon
 npm run verify
 
 # 7. 打包后校验发行产物（图标 / 版本信息 / zip EOCD / locales / prebuilds）
-npm run verify:dist -- build-win28   # 参数是 electron-builder 的输出目录
+npm run verify:dist -- build-win29   # 参数是 electron-builder 的输出目录
 ```
 
 ### 构建前置门禁（防止静默回退）
@@ -230,22 +235,22 @@ npm run dist:win
 > 运行后，整份配置会写到**可执行文件同目录**的 `commbridge.config.json`（便携版随程序目录走，安装版随安装目录走）。
 > 若默认输出目录被占用（如防病毒软件锁文件），可用 `npx electron-builder --win -c.directories.output=<自定义目录>` 指定新目录重新打包。
 
-### 本轮交付（v1.9.1）
+### 本轮交付（v1.9.2）
 
-完整 pack 输出目录为 `build-win28/`，命令与上一轮一致（不使用 `--pd`）：
+完整 pack 输出目录为 `build-win29/`，命令与上一轮一致（不使用 `--pd`）：
 
 ```bash
 npm run build
-npx electron-builder --win -c.electronDist=electron-runtime -c.directories.output=build-win28
-node tools/verify-dist.cjs build-win28
-ELECTRON_RUN_AS_NODE=1 ./build-win28/win-unpacked/CommBridge.exe verify-native.cjs build-win28
+npx electron-builder --win -c.electronDist=electron-runtime -c.directories.output=build-win29
+node tools/verify-dist.cjs build-win29
+ELECTRON_RUN_AS_NODE=1 ./build-win29/win-unpacked/CommBridge.exe verify-native.cjs build-win29
 ```
 
 | 校验 | 结果 |
 |------|------|
 | `verify-dist.cjs` | **PASSED**：7 尺寸图标、`ProductName` 品牌化、locales 仅 en-US / zh-CN、prebuilds 仅 win32-x64、`app.asar` 4.2 MB / `app.asar.unpacked` 0.3 MB、zip EOCD 完整 |
 | `verify-native.cjs` | **PASSED**：真实加载 RI-enabled `node.napi.node`（SHA-256 一致）、`serialport` / `mqtt` 与 `main.js` 模块图均可加载 |
-| `npm run verify` | **PASSED**：i18n 996 条 errors=0、244 项单测全绿、`npm audit` 运行时依赖 0 告警（dev-only 工具链告警不阻塞） |
+| `npm run verify` | **PASSED**：i18n 996 条 errors=0、250 项单测全绿、`npm audit` 运行时依赖 0 告警（dev-only 工具链告警不阻塞） |
 | `tsc -p tsconfig.json` / `tsconfig.node.json` | 均 0 错误 |
 | GUI 启动探测 | `LAUNCH_EXIT=124`（timeout 强杀，属预期）；应用日志无渲染脚本错误，仅有强杀产生的 `退出码 143` 与 GPU / Utility 子进程退出告警 |
 
@@ -261,14 +266,21 @@ ELECTRON_RUN_AS_NODE=1 ./build-win28/win-unpacked/CommBridge.exe verify-native.c
 `release.yml` 的构建链：
 
 ```text
-check（比较 HEAD 与 HEAD~1 的 package.json version，输出 version / changed）
+check（semver 校验 + 比较 HEAD/HEAD~1 版本 + 防同名 tag 覆盖，输出 version / tag / changed）
   ├─ build-win (windows-latest)：npm ci → verify → 双 tsc → npm run build
   │    → electron-builder --win（完整 pack）→ verify-dist → verify-native → upload artifact
   └─ build-mac (macos-latest)：npm ci → verify → 双 tsc → npm run build
-       → 由 build/icon.png 生成 icon.icns → electron-builder --mac（dmg）→ upload artifact
+       → 由 build/icon.png 生成 icon.icns → electron-builder --mac（x64 + arm64 dmg）
+       → verify-mac.cjs → upload artifact
 release (ubuntu-latest)：下载两份 artifact → 生成 SHA256SUMS.txt + RELEASE_NOTES.md
-       → gh release create / upload（附带校验和与变更日志）
+       → gh release create / upload（统一使用 check 输出的 tag，附带校验和与变更日志）
 ```
+
+**发布防误发**：`check` 现在会拒绝非法 semver、输出统一的 `tag` 供所有下游 job 使用（不再各自拼接 `v$VERSION`），并在同名 tag 已指向**其它提交**时直接失败——避免 `--clobber` 悄悄覆盖已发布资产。重跑同一提交属于幂等操作，允许继续；确需跨提交重发时手动 `Run workflow` 并勾 `force`。
+
+**macOS 架构覆盖修复（v1.9.2）**：`dmg.artifactName` 原为 `CommBridge-${version}.${ext}`，而 `mac.target` 同时构建 x64 与 arm64，CI 日志显示两次都写 `dist-mac/CommBridge-1.9.1.dmg`，后者覆盖前者——v1.9.1 的 macOS Release 实际只剩一个架构。现改为 `CommBridge-${version}-${arch}.${ext}`，两个 dmg 分别保留；`tools/verify-mac.cjs` 强制校验两个带架构后缀的 dmg、UDIF `koly` trailer、`Info.plist` 版本、`app.asar` 与 `darwin` 原生模块裁剪，缺失任一架构即 FAIL，防止该缺陷回归。该脚本在 Windows 上也可用模拟目录自测：完整产物 → `PASSED`（exit 0），去掉架构后缀 → `FAILED`（exit 1）。
+
+**签名凭据已预留**：两个打包 job 从仓库 Secrets 读取 `CSC_LINK` / `CSC_KEY_PASSWORD`，macOS 另读 `APPLE_ID` / `APPLE_APP_SPECIFIC_PASSWORD` / `APPLE_TEAM_ID`；未配置时为空串，electron-builder 明确支持以空串跳过签名，产物行为与当前未签名版本一致。公证仍需 `afterSign` 钩子（`@electron/notarize`），本轮未引入，详见下方「代码签名与公证」。
 
 两个打包步骤都设置 `ELECTRON_MIRROR` / `ELECTRON_BUILDER_BINARIES_MIRROR` 指向 npmmirror，降低 Electron 与构建工具二进制下载失败的概率；`release` job 用 `fetch-depth: 0` 取回 tag 历史，用上一个 tag 到 HEAD 的提交记录生成变更日志，并把所有分发产物的 SHA-256 写成 `SHA256SUMS.txt` 一并上传（`sed` 去掉 artifact 子目录前缀，便于直接按下载文件名核对）。
 
@@ -278,9 +290,42 @@ release (ubuntu-latest)：下载两份 artifact → 生成 SHA256SUMS.txt + RELE
 
 `afterPack.cjs` 按 `context.electronPlatformName` 裁剪串口原生 prebuild：Windows 保留 `win32-x64` 并注入 RI-enabled 补丁二进制，macOS 保留 `darwin-x64+arm64` 且跳过 Windows 专用补丁，因此双平台共用同一份打包配置。
 
-> workflow 已随 v1.9.0 入库，`master` 上任何使 `package.json` 版本号变化的 push 都会自动触发 `Version release`（v1.9.0 → v1.9.1 本次推送即会触发）。也可在 Actions 页手动 `Run workflow` 强制重跑。仓库 Settings → Actions → General → Workflow permissions 需为 **Read and write**，否则 `GITHUB_TOKEN` 无法创建 Release；当前已确认生效。
+> workflow 已随 v1.9.0 入库，`master` 上任何使 `package.json` 版本号变化的 push 都会自动触发 `Version release`（例如 v1.9.0 → v1.9.1；本轮 v1.9.1 → v1.9.2 的推送同样会触发）。也可在 Actions 页手动 `Run workflow` 强制重跑。仓库 Settings → Actions → General → Workflow permissions 需为 **Read and write**，否则 `GITHUB_TOKEN` 无法创建 Release；当前已确认生效。v1.9.1 的四个 job（`check` / `build-win` / `build-mac` / `release`）已全部 success 并发布 Release。
 
-**刻意不使用 `--pd`**：复用模式会跳过 `electronLanguages` 清理、`afterPack` 钩子和主 exe 的 rcedit 品牌化，历史上有过「图标 0/7、ProductName=Electron、locales 未裁剪」的静默回退。CI 里每一轮都从干净目录完整 pack，并在上传前用 `verify-dist.cjs` 兜底。产物自检通过后才会上传，避免把退化产物当正式版发出去。
+**刻意不使用 `--pd`**：复用模式会跳过 `electronLanguages` 清理、`afterPack` 钩子和主 exe 的 rcedit 品牌化，历史上有过「图标 0/7、ProductName=Electron、locales 未裁剪」的静默回退。CI 里每一轮都从干净目录完整 pack，并在上传前用 `verify-dist.cjs` / `verify-mac.cjs` 兜底。产物自检通过后才会上传，避免把退化产物当正式版发出去。
+
+### 人工验收清单（CI 不覆盖）
+
+CI 只能验证可自动化的部分：类型、单测、i18n、产物结构与模块加载。以下项目依赖真实硬件或交互桌面，必须在目标机器上人工验收，发布前建议逐项打勾。
+
+| # | 项目 | 前置条件 | 操作与期望结果 |
+|---|------|----------|----------------|
+| 1 | 真 COM 端口对自检 | com0com / VSPD 已建立一对端口（如 COM10 ↔ COM11），上位机未占用对端 | 「⇄ VSP → 配置映射」新增真 COM 规则，会话打开后启动桥接，点「端口对自检」：探针读回成功、方向正确、结束后对端立即释放。若上位机已占用对端，应明确提示而非超时挂起 |
+| 2 | 真 COM 双向透传 | 同上 | 上位机从 COM10 发字节 → 主数据区出现带 `vsp` 标记的 TX；远端回送 → VSP 面板 DCE→DTE 视角可见，主视图不重复出现同一行 |
+| 3 | 信号线仿真 | 同上，驱动支持 `get()` / `set()` | 配置抽屉手动置位 RTS / DTR / BREAK，对端 CTS / DSR / DCD / RI 相应变化；驱动不报的线显示 `?` 而非低电平 |
+| 4 | TCP / RFC 2217 自检 | 无需驱动 | 新增 TCP 规则并启动，点「端口对自检」：验证 `127.0.0.1:<port>` 可连接且服务端声明 `IAC WILL 44`（COM-PORT-OPTION），且不向会话注入探针字节 |
+| 5 | 桥接启动前置校验 | 目标会话未连接 | 直接点规则「启动」应被拒绝并提示「会话未连接」；打开会话后可正常启动 |
+| 6 | 快照自启边界 | 已导出含 `enabled` 映射的快照 | 关闭会话 → 导入快照 → 规则保留但**不启动**；重新打开会话后自动重建上一轮运行中的映射 |
+| 7 | 设置 → 关于 | 安装版 / 解压版 | 版本号、Electron / Node / Chromium、平台架构、配置文件与日志目录均非空且与本机一致；「复制诊断信息」粘贴后为 6 行；邮箱与 GitHub 链接交由系统浏览器打开 |
+| 8 | 外链协议白名单 | — | 非 `http(s)` / `mailto` 的链接不应触发系统打开（可在开发者工具注入 `window.open('file:///…')` 验证返回 deny） |
+| 9 | 日志与配置落盘 | 分别在只读目录、可写目录安装一次 | 只读目录下配置回退 localStorage、`logs/` 回退 `userData/logs`，且「关于」显示的日志目录与实际写盘位置一致 |
+| 10 | 双架构 dmg | macOS x64 与 arm64 机器各一台 | 分别下载 `CommBridge-<ver>-x64.dmg` 与 `-arm64.dmg`，安装后均能在对应架构启动，「关于」显示版本与文件名一致 |
+
+> 真 COM 项（1–3）无法在 CI 覆盖：GitHub-hosted runner 没有内核驱动端口对，本程序也刻意不安装 / 分发驱动。公司受管机器建议使用微软正式签名的商业 VSPD；com0com 在 Win11 + Secure Boot / 内存完整性下可能报 Code 52。
+
+### 代码签名与公证（未启用）
+
+当前产物**未签名**：Windows SmartScreen 会提示「未知发布者」，macOS Gatekeeper 会拦截未签名且未公证的 app，需手动允许。这是有意的——签名证书与 Apple Developer 账号属于组织资产，不应写进仓库。CI 已预留接入点，配置以下仓库 Secrets 即可启用签名（无需改 workflow）：
+
+| Secret | 平台 | 说明 |
+|--------|------|------|
+| `CSC_LINK` | Windows / macOS | 证书：`.p12` / `.pfx` 的 Base64 内容或可访问的文件 URL |
+| `CSC_KEY_PASSWORD` | Windows / macOS | 证书密码 |
+| `APPLE_ID` | macOS | Apple Developer 账号（公证用） |
+| `APPLE_APP_SPECIFIC_PASSWORD` | macOS | App 专用密码 |
+| `APPLE_TEAM_ID` | macOS | Team ID |
+
+Windows 需 OV / EV 代码签名证书（EV 更快获得 SmartScreen 信誉）；macOS 需 Developer ID Application 证书，且**签名之外还须公证**：`afterSign` 钩子接 `@electron/notarize`，提交 `.app` / `.dmg` 给 Apple 并 staple 票据。该改动会新增构建期依赖，本轮为控制依赖面未引入。未配置 Secrets 时所有变量为空串，electron-builder 跳过签名，产物与当前未签名版本一致。
 
 ### macOS（需在 macOS 机器上执行）
 
@@ -330,7 +375,7 @@ ICO 内含 16 / 24 / 32 / 48 / 64 / 128 / 256 共 7 个尺寸，约 36 KB（旧�
 `tools/bench-startup.cjs` 是可重复的冷启动基准：把 `--version` 透传给内部 Electron 让它立即退出，测量启动器进程从拉起到退出的耗时，等价于「每次打开都要付的解压成本」。
 
 ```bash
-node tools/bench-startup.cjs "release/win/CommBridge-Portable-1.9.1.exe" 2
+node tools/bench-startup.cjs "release/win/CommBridge-Portable-1.9.2.exe" 2
 ```
 
 ### 优化效果（本机实测，Windows x64）
@@ -507,7 +552,7 @@ AA 55 04 01 03 00 00 <CRC>
 - 串口与网络同属主进程管理，**一个会话只对应一个连接**；TCP 服务端可同时服务多个客户端（下发为广播）。
 - 「∑ 工具箱」里只有**校验计算**标签按 **HEX** 解析输入；Base64 标签默认按 UTF-8 文本、可切 HEX 字节；JSON 标签按 UTF-8 文本解析。
 - 日志行在内存中上限 20000 行（滚动窗口），但「保存日志」导出的是该会话**全部**数据。
-- 未做代码签名，Windows SmartScreen / macOS Gatekeeper 可能拦截，属正常现象，手动允许即可。
+- 当前未做代码签名，Windows SmartScreen / macOS Gatekeeper 可能拦截，属正常现象，手动允许即可；签名与公证的 Secrets 接入方式见「代码签名与公证（未启用）」。
 - 自动应答采用**流式缓冲 + 静默超时拼帧**，一帧分多次到达也能匹配；但静默超时（默认 80ms）需按设备实际帧间隔调整，过快到达的背靠背帧依赖逐字节滑窗区分。
 - 自动应答的「抑制窗口」按「规则 + 会话」**独立计算**，一条规则应答不会阻塞其他规则；RX 抑制用于防止自身回复被再次匹配造成环回。
 - mTLS 私钥以 PEM 明文读取进内存传给 MQTT 客户端，不落盘、不写日志；证书路径随配置保存到 `commbridge.config.json`，请注意该文件权限（避免把私钥路径写进公开分发的配置）。
@@ -556,7 +601,7 @@ AA 55 04 01 03 00 00 <CRC>
   - `npm audit` 给出的 `fixAvailable` 是把 `vite` 降到 6.2.7、`vitest` 降到 3.1.4、`electron-builder` 降到 26.0.20，都是 major 降级；降级会丢失 Vite 8 / Rolldown 的 `rolldownOptions.external`（串口原生模块会重新内联，导致 `No native build was found` 启动崩溃），且旧版本自身还有其它告警，故不采用。
   - 缓解措施：不向构建工具传入不可信 glob；待上游发布 > 4.0.7 的修复版本后，用 `overrides` 精准升级并重新跑全量回归。
 - 当前 `npm audit`：**0 个告警**（0 critical / 0 high / 0 运行时依赖告警）；`mqtt` / `serialport` 均无告警。历史决策记录保留在上方，便于理解为何当初不降级 Vite / Vitest。
-- 升级与本轮开发均通过类型检查、244 项单测与 Vite 生产构建；如后续审计出现新告警，优先精准升级对应工具链版本，不建议为消除告警而回退 electron-builder。
+- 升级与本轮开发均通过类型检查、250 项单测与 Vite 生产构建；如后续审计出现新告警，优先精准升级对应工具链版本，不建议为消除告警而回退 electron-builder。
 - 新增 `tools/check-audit.cjs` 作为**发行门禁**：只有当 `mqtt` / `serialport` 等运行时依赖被告警时才阻断；上述 dev-only 的 picomatch 告警只打印根因摘要并放行，避免「上游还没修好就永远发不了版」。上游发布 > 4.0.7 后用 `overrides` 精准升级，再跑一次 `npm run verify` 全量回归。可给 CI 挂一个定时 `npm audit` 检查以便第一时间发现修复版本。
 
 ### 界面文案 / i18n 维护
@@ -576,7 +621,7 @@ AA 55 04 01 03 00 00 <CRC>
   node tools/gen-en.cjs           # 重新生成 src/i18n/en.ts
   node tools/check-i18n.cjs       # 自检：非空 / 占位符 / 覆盖度
   ```
-  `merge-en.cjs` 会校验条数、非空译文与占位符一致性，避免错行。「错误 / 崩溃日志」一轮曾把字典由 514 扩到 604 条；随后顶栏精简（删除语言 / 主题按钮、外观模式移入设置）移除 7 条不再使用的译文、新增 5 条，收敛到 602 条；v1.7 三批调试增强一次性新增 135 条、淘汰 1 条废弃译文，收敛到 736 条；v1.7.1 界面整改（侧栏收起、解析模板别名、完整信号线、帮助更新）新增 26 条、淘汰 9 条废弃译文，收敛到 753 条；v1.8 十项改进（全局变量表、HTTP / JSON 面板与规则、工具箱 / Base64、hover 提示、255 字节宽度、帮助新分节）新增 127 条、淘汰 11 条废弃译文，收敛到 869 条；v1.9 虚拟串口桥（双后端、RFC 2217、信号线仿真、帮助新分节）新增 81 条收敛到 950 条；v1.9.0（启动前置校验、端口对自检、快照映射保留、帮助补说明）再新增 34 条收敛到 984 条；v1.9.1（设置 → 关于栏目、CI 打包参数修复、Release 校验和与变更日志）新增 12 条，当前为 **996 条**。每轮增量译文留档在 `tools/en-pending.json` / `tools/en-extra-lines.txt`。
+  `merge-en.cjs` 会校验条数、非空译文与占位符一致性，避免错行。「错误 / 崩溃日志」一轮曾把字典由 514 扩到 604 条；随后顶栏精简（删除语言 / 主题按钮、外观模式移入设置）移除 7 条不再使用的译文、新增 5 条，收敛到 602 条；v1.7 三批调试增强一次性新增 135 条、淘汰 1 条废弃译文，收敛到 736 条；v1.7.1 界面整改（侧栏收起、解析模板别名、完整信号线、帮助更新）新增 26 条、淘汰 9 条废弃译文，收敛到 753 条；v1.8 十项改进（全局变量表、HTTP / JSON 面板与规则、工具箱 / Base64、hover 提示、255 字节宽度、帮助新分节）新增 127 条、淘汰 11 条废弃译文，收敛到 869 条；v1.9 虚拟串口桥（双后端、RFC 2217、信号线仿真、帮助新分节）新增 81 条收敛到 950 条；v1.9.0（启动前置校验、端口对自检、快照映射保留、帮助补说明）再新增 34 条收敛到 984 条；v1.9.1（设置 → 关于栏目、CI 打包参数修复、Release 校验和与变更日志）新增 12 条收敛到 996 条；v1.9.2 全部改动均为工程加固、纯函数与英文单测，**未新增界面文案，保持 996 条**。每轮增量译文留档在 `tools/en-pending.json` / `tools/en-extra-lines.txt`。
   > 注意：`extract-keys.cjs` 会把注释里形如 `t('中文')` 的示例也当成 key。写注释时不要把调用示例写成合法的静态调用形式，否则会多出一条假文案需要补译。
 - `src/i18n/strings.test.ts` 额外校验：译文非空、占位符与中文 key 一致，以及**程序内帮助文案全覆盖**（帮助抽屉用 `t(section.title)` 动态取值，静态 `check-i18n` 正则抓不到，因此直接遍历 `HELP_SECTIONS` 断言每条都有真实英文且不残留中文）。
 - 帮助正文集中在 `src/i18n/help-content.ts`（纯 TS 数据，不掺 JSX），`HelpDrawer.tsx` 只负责渲染与搜索过滤。

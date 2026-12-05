@@ -49,6 +49,9 @@ jobs:
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+          # 与 release.yml 一致：未配置证书时为空串，electron-builder 跳过签名
+          CSC_LINK: ${{ secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD || '' }}
 
       - name: Verify distributables
         run: node tools/verify-dist.cjs ${{ env.OUT_DIR }}

@@ -26,24 +26,43 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
       changed: ${{ steps.ver.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
+          fetch-tags: true
       - name: Detect version bump
         id: ver
         shell: bash
         env:
           FORCE: ${{ inputs.force }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
           new=$(node -p "require('./package.json').version")
+          if ! [[ "$new" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::package.json version '$new' is not valid semver"
+            exit 1
+          fi
+          tag="v$new"
           echo "version=$new" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           old=""
           if [ "$GITHUB_EVENT_NAME" = "push" ] && git rev-parse HEAD~1 >/dev/null 2>&1; then
             old=$(git show HEAD~1:package.json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).version))")
           fi
-          echo "previous=${old:-<none>} current=$new"
+          echo "previous=${old:-<none>} current=$new tag=$tag"
+          # 防误发：同名 tag 已指向其它提交时，拒绝用 --clobber 覆盖已发布资产。
+          # 重跑同一提交（tag 指向 HEAD）是幂等的，允许继续；跨提交重发须手动 force。
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            tagged=$(git rev-list -n 1 "$tag")
+            if [ "$tagged" != "$HEAD_SHA" ] && [ "$FORCE" != "true" ]; then
+              echo "::error::tag $tag already points to $tagged (current $HEAD_SHA); refusing to overwrite published assets. Re-run with force=true if intended."
+              exit 1
+            fi
+          fi
           if [ "$FORCE" = "true" ] || [ "$new" != "$old" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
@@ -79,6 +98,9 @@ jobs:
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+          # 未配置证书时为空串，electron-builder 明确支持以空串跳过签名（不改变当前未签名产物）
+          CSC_LINK: ${{ secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD || '' }}
         run: npx electron-builder --win "-c.directories.output=dist-win" --publish never
       - name: Verify distributables
         run: node tools/verify-dist.cjs dist-win
@@ -132,7 +154,20 @@ jobs:
         env:
           ELECTRON_MIRROR: https://npmmirror.com/mirrors/electron/
           ELECTRON_BUILDER_BINARIES_MIRROR: https://npmmirror.com/mirrors/electron-builder-binaries/
+          CSC_LINK: ${{ secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD || '' }}
+          # 公证需要 afterSign 钩子（@electron/notarize），当前仅预留凭据，不改未签名产物
+          APPLE_ID: ${{ secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || '' }}
         run: npx electron-builder --mac "-c.directories.output=dist-mac" "-c.mac.icon=build/icon.icns" --publish never
+      # 只读诊断：万一 verify-mac 失败，日志里直接能看到实际目录结构与 .node 落点
+      - name: Inspect macOS bundle layout
+        run: |
+          ls -1 dist-mac/*.dmg
+          find dist-mac -path '*app.asar.unpacked*' -name '*.node' | head -20
+      - name: Verify macOS distributables
+        run: node tools/verify-mac.cjs dist-mac
       - uses: actions/upload-artifact@v4
         with:
           name: commbridge-mac
@@ -154,9 +189,10 @@ jobs:
       - name: Build checksums and release notes
         env:
           VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
         run: |
           set -euo pipefail
-          tag="v$VERSION"
+          tag="$TAG"
           mapfile -t files < <(find artifacts -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.dmg' \) | sort)
           # 校验和文件里去掉 artifact 子目录前缀，便于用户直接核对下载文件名
           sha256sum "${files[@]}" | sed 's#artifacts/[^/]*/##' > SHA256SUMS.txt
@@ -182,9 +218,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
         run: |
           set -euo pipefail
-          tag="v$VERSION"
+          tag="$TAG"
           mapfile -t files < release-assets.txt
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
